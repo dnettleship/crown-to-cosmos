@@ -136,7 +136,7 @@ const tech=[
  ['Electrification','Mills and mines each produce 2 more industry. Convert coal to oil at half price.'],
  ['Public education','Gain 1 science per 2 population.'],
  ['State institutions','Gain 1 extra order each turn. Unlock nuclear deterrence at the capital.'],
- ['Networked labs','Each university yields 4 extra science. Convert fossil plants to clean power at half price.'],
+ ['Networked labs','Each university town yields 4 extra science. Convert fossil plants to clean power at half price.'],
  ['Precision farming','Each farm earns 3 gold and 2 extra food.'],
  ['Robotics','Gain 1 industry per 2 population.'],
  ['Grid storage','Double the output of clean power sites.'],
@@ -383,7 +383,7 @@ const castleDefence=4;
 const buildings={
  platform:['Oil platform',24,28,'Supplies one oil plant from an offshore field'],
  harbour:['Port town',10,7,'+3 gold · Launch fleets on adjacent water',11],farm:['Farm',5,3,'+5 food',8],mill:['Sawmill',6,4,'+4 industry',9],mine:['Mine',7,4,'+5 industry',10],
- market:['Market town',8,5,'+5 gold',11],university:['University',12,12,'+5 science',14],
+ market:['Market town',8,5,'+5 gold',11],university:['University town',12,12,'+5 science',14],
  castle:['Castle',18,16,'+'+castleDefence+' defence',0],
  coal:['Coal plant',14,14,'+3 power · 2 gold upkeep',10],
  oil:['Oil plant',22,24,'+5 power · 3 gold upkeep',9],

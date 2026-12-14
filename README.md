@@ -142,7 +142,7 @@ Use the lightning bolt on the map to locate charted energy resources. Each resou
 | W · Wind corridor | Networked labs | Clean power | 6 | 0 |
 | Mountain terrain | Electrification | Hydro dam | 6 | 0 |
 
-Power goes first to cities, 1 each; with Steam engines each powered city adds 2 industry per round. Spare power then runs missile and weapon silos (4 each), universities from the Modern era, deep mines and observatories (1 each), in that order. Unpowered buildings produce nothing, an unpowered missile silo gives no deterrence, an unpowered weapon silo cannot launch, and industrial research needs at least 1 power per city. Grid storage doubles wind and hydro output. Upgrade an existing plant to a later type at half its normal cost. From 2030, heat costs 4 food if nuclear and clean power total less than 8, plus 2 food per active coal plant and 1 per active oil plant. Adaptive cities prevent those losses.
+Power goes first to cities, 1 each; with Steam engines each powered city adds 2 industry per round. Spare power then runs missile and weapon silos (4 each), university towns from the Modern era, deep mines and observatories (1 each), in that order. Unpowered buildings produce nothing, an unpowered missile silo gives no deterrence, an unpowered weapon silo cannot launch, and industrial research needs at least 1 power per city. Grid storage doubles wind and hydro output. Upgrade an existing plant to a later type at half its normal cost. From 2030, heat costs 4 food if nuclear and clean power total less than 8, plus 2 food per active coal plant and 1 per active oil plant. Adaptive cities prevent those losses.
 
 ## Agents and spies
 
