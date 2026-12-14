@@ -116,20 +116,21 @@ const ModernScenario=(()=>{
    t.owner=s.players.reduce((a,b)=>d(b)<d(a)?b:a).id
   }
  }
- // A few New World interiors remain terra incognita: the land farthest from
- // every border, hidden from all nations until a fleet or army goes to look.
- // Each nation's own survey then trims whatever its fleets and cities can see.
- function uncharted(s,count=3,radius=2,gap=4){
+ // A few New World interiors remain terra incognita: inland land, out of sight
+ // of any coast, farthest from every border. The seas are all charted. Each
+ // nation's own survey then trims whatever its cities and fleets can see.
+ function uncharted(s,count=3,radius=2,gap=3){
   const dist=new Map(),queue=s.map.filter(t=>t.owner>=0).map(t=>t.i);
   for(const i of queue)dist.set(i,0);
   for(const i of queue)for(const u of G.around(s,i))if(!dist.has(u.i)){dist.set(u.i,dist.get(i)+1);queue.push(u.i)}
   const far=t=>dist.get(t.i)??Infinity;
-  const sites=s.map.filter(t=>t.region==='south'&&t.type&&far(t)>=gap).sort((a,b)=>far(b)-far(a)||a.i-b.i);
+  const inland=t=>t.region==='south'&&t.type&&t.owner===-1&&!G.around(s,t.i).some(u=>!u.type);
+  const sites=s.map.filter(t=>inland(t)&&far(t)>=gap).sort((a,b)=>far(b)-far(a)||a.i-b.i);
   const pockets=[];
   for(const t of sites){
    if(pockets.length===count)break;
    const ring=[t.i],within=new Map([[t.i,0]]);
-   for(const i of ring)if(within.get(i)<radius)for(const u of G.around(s,i))if(!within.has(u.i)&&u.region==='south'&&u.owner===-1){within.set(u.i,within.get(i)+1);ring.push(u.i)}
+   for(const i of ring)if(within.get(i)<radius)for(const u of G.around(s,i))if(!within.has(u.i)&&inland(u)){within.set(u.i,within.get(i)+1);ring.push(u.i)}
    if(pockets.some(p=>p.some(i=>within.has(i)||G.around(s,i).some(u=>within.has(u.i)))))continue;
    pockets.push(ring)
   }

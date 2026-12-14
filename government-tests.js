@@ -77,7 +77,7 @@ function advance(s,p,era){
    assert(G.cultureNames[p.culture].capitals.includes(p.cap));
    assert.equal(G.age(p),4);assert.equal(p.tech.length,16);
    const unknown=s.map.filter(t=>!G.known(s,p,t.i));
-   assert(unknown.some(t=>t.type)&&unknown.every(t=>t.region==='south'&&t.owner===-1),'only New World interiors are uncharted');
+   assert(unknown.some(t=>t.type)&&unknown.every(t=>t.region==='south'&&t.type&&t.owner===-1&&G.around(s,t.i).every(u=>u.type)),'only inland New World land is uncharted');
    assert(!s.map.some(t=>t.resource==='nuclear'&&G.discovered(s,p,t)));
    const tiles=G.owned(s,p),cities=tiles.filter(G.city),inc=G.income(s,p);
    assert.equal(cities.length,5);assert(cities.some(t=>t.region==='south'&&G.coast(s,t)));
