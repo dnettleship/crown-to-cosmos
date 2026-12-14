@@ -33,10 +33,11 @@ for(let map=0;map<4;map++)for(let h=1;h<=3;h++){
 }
 {
  // A computer nation besieges a capital that no single march can take: lost attacks wear the garrison down.
+ // A garrison that holds always keeps 1 strength, so the siege needs enough marches to beat that last stand.
  const s=G.create(roster(1),414,0),[human,ai]=s.players,cap=s.map[human.capital];
  s.round=2*s.pace+1;s.active=ai.id;
  const t=G.around(s,cap.i).find(u=>u.type&&u.type!==4&&!G.city(u));
- t.owner=ai.id;t.troops=20;ai.gold=200;ai.left=5;cap.troops=7;
+ t.owner=ai.id;t.troops=25;ai.gold=200;ai.left=7;cap.troops=7;
  for(const u of G.around(s,t.i))ai.chart[u.i]=true;
  assert(G.marchSize(ai,t)*G.force(ai).atk<=G.defense(cap,s));
  G.aiTurn(s,ai);
@@ -49,7 +50,7 @@ for(let map=0;map<4;map++)for(let h=1;h<=3;h++){
   const s=G.create(roster(1),414,0,15,level),[human,ai]=s.players,cap=s.map[human.capital];
   s.round=2*s.pace+1;s.active=ai.id;
   const t=G.around(s,cap.i).find(u=>u.type&&u.type!==4&&!G.city(u));
-  t.owner=ai.id;t.troops=20;ai.gold=200;ai.left=5;cap.troops=7;
+  t.owner=ai.id;t.troops=25;ai.gold=200;ai.left=7;cap.troops=7;
   for(const u of G.around(s,t.i))ai.chart[u.i]=true;
   G.aiTurn(s,ai);return cap.owner===ai.id
  };
@@ -270,11 +271,10 @@ for(let map=0;map<4;map++)for(let h=1;h<=3;h++){
 }
 {
  // The journal keeps the committed strength, independent of reserves, transports and later orders.
- for(const [kind,a,d,left,right] of [
-  ['land',9,3,2,0],['land',3,5,0,2],['landing',3,1,2,0],
-  ['sea',6,2,4,0],['sea',2,6,0,4],['sea',4,4,0,0]
- ]){
-  const s=G.create(roster(1),37),p=s.players[0];
+ // Battles roll some luck, but the stronger side usually wins, one side always survives, and the same
+ // campaign state always gives the same result.
+ const fight=(kind,a,d,seed)=>{
+  const s=G.create(roster(1),seed),p=s.players[0];
   const f=G.around(s,p.capital)[0],t=G.around(s,f.i).find(u=>u.owner===0&&!G.city(u));
   Object.assign(f,{troops:a,type:kind==='land'?1:0,fleet:kind!=='land'});
   Object.assign(t,{troops:d,type:kind==='sea'?0:1,fleet:kind==='sea',owner:1});
@@ -283,13 +283,34 @@ for(let map=0;map<4;map++)for(let h=1;h<=3;h++){
   assert(G.play(s,p,key,t.i,f.i));
   const b=s.news[0].battle;
   assert.equal(b.kind,kind);
-  assert.deepEqual(b.attacker,{id:0,era:0,before:kind==='land'?Math.min(a,5):a,after:left});
-  assert.deepEqual(b.defender,{id:1,era:0,before:d,after:right});
-  assert.equal(t.troops,left+right);
+  assert.deepEqual({...b.attacker,after:0},{id:0,era:0,before:kind==='land'?Math.min(a,5):a,after:0});
+  assert.deepEqual({...b.defender,after:0},{id:1,era:0,before:d,after:0});
+  const won=b.attacker.after>0;
+  assert(won?b.defender.after===0&&b.attacker.after<=b.attacker.before:b.defender.after>=1,'a battle wiped out both sides');
+  assert.equal(t.troops,b.attacker.after+b.defender.after);
+  assert.equal(t.owner,won?0:1);
   if(kind==='landing')assert.equal(f.troops,8);
-  if(kind==='sea'&&a===d)assert.equal(t.owner,-1);
-  assert.deepEqual(JSON.parse(JSON.stringify(b)),b)
+  assert.deepEqual(JSON.parse(JSON.stringify(b)),b);
+  return b
+ };
+ const wins={};
+ for(const [kind,a,d] of [['land',9,3],['land',3,5],['landing',3,1],['sea',6,2],['sea',2,6],['sea',4,4],['land',5,5]]){
+  for(let seed=30;seed<70;seed++){const b=fight(kind,a,d,seed);wins[kind+a+d]=(wins[kind+a+d]||0)+(b.attacker.after>0)}
+  assert.deepEqual(fight(kind,a,d,37),fight(kind,a,d,37),'the same campaign rolled a different battle');
  }
+ // Clear advantages always win. Even fights go either way.
+ for(const k of ['land93','landing31','sea62'])assert.equal(wins[k],40,k);
+ for(const k of ['land35','sea26'])assert.equal(wins[k],0,k);
+ for(const k of ['sea44','land55'])assert(wins[k]>5&&wins[k]<35,k+' won '+wins[k]+' of 40');
+}
+{
+ // Rough terrain shelters defenders, and high ground helps attackers.
+ const s=G.create(roster(1),37),p=s.players[0],t=G.around(s,p.capital).find(u=>u.owner===0&&!G.city(u));
+ Object.assign(t,{troops:4,owner:1,b:''});
+ const at=type=>{t.type=type;return G.defense(t,s)};
+ assert(at(1)<at(2)&&at(2)<at(3),'woodland and highlands should defend better than grassland');
+ assert.equal(G.highGround({type:3},{type:1}),1.2);assert.equal(G.highGround({type:1},{type:3}),1);assert.equal(G.highGround({type:3},{type:3}),1);
+ assert(G.odds(12,10)>.9&&G.odds(10,10)>.4&&G.odds(10,10)<.5&&G.odds(8,10)<.05);
 }
 {
  const s=G.create(roster(1),414,1),p=s.players[0],cap=s.map[p.capital];
@@ -526,7 +547,8 @@ for(const h of [2,3]){
  const n=G.around(s,land.i).find(t=>t.type&&t.type!==4&&!G.city(t)&&t.i!==p.capital);
  n.owner=q.id;n.troops=3;n.b='';q.chart[land.i]=q.chart[n.i]=true;s.active=q.id;
  const atk=G.actions(s,q,land,n).find(a=>a.key==='move');
- assert(atk.desc.includes('vs '+G.defense(land,s)+' defence')&&atk.desc.includes('Repelled'));
+ const pct=a=>+a.desc.match(/(\d+)% to win/)[1];
+ assert(atk.desc.includes('vs '+G.defense(land,s)+' defence')&&pct(atk)<=5);
  assert(G.play(s,q,'move',land.i,n.i));
  assert.equal(land.owner,p.id);assert.equal(land.b,'castle');
  s.active=p.id;
@@ -554,7 +576,7 @@ for(const h of [2,3]){
  const from=G.around(s,cap.i).find(t=>t.type&&t.type!==4&&!G.city(t));
  from.owner=q.id;from.troops=8;from.b='';delete from.camp;q.chart.fill(true);q.left=3;s.active=q.id;
  const blow=G.actions(s,q,cap,from).find(a=>a.key==='move');
- assert(blow.desc.includes('Capture'));
+ assert(pct(blow)>=99);
  assert(G.play(s,q,'move',cap.i,from.i));
  assert.equal(cap.owner,q.id);assert.equal(cap.b,'city');
  assert(cap.inside.includes('walls')&&cap.inside.includes('defences'));

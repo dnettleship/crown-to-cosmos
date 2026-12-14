@@ -276,13 +276,37 @@ function choices(p){return syllabus.slice(0,age(p)+1).reverse().flat().filter(k=
 function unlocks(k){
  return [...sources.filter(key=>obligation[key]===k).map(key=>resources[key].name+(key==='oil'?' on charted land and at sea':' on explored land')),...interiors.filter(a=>a.tech===k).map(a=>a.label),...(k===5?["All sight ranges +1"]:[]),...(k===33?['Mass driver satellite']:[]),...(doctrines[k]?[doctrines[k]]:[]), ...[...units,...agents].filter(u=>u.tech===k).map(u=>u.name).concat(Object.keys(obligation).filter(b=>obligation[b]===k).map(b=>buildings[b][0]))];
 }
+// Rough ground shelters its defenders: woodland and jungle add a quarter to the defence of the troops
+// holding them, and highlands, mountains and broken ground on other worlds add a half.
+const cover=t=>({2:1.25,6:1.25,3:1.5,4:1.5,13:1.5,16:1.5,17:1.5})[t?.type]||1;
+// Troops attacking down from highlands or mountains onto lower ground fight a fifth harder.
+const highGround=(from,t)=>!!from&&from.type!==0&&cover(from)>=1.5&&cover(t)<1.5?1.2:1;
 function defense(t,s){
  if(t.tribe)return t.guard;
  let bonus=city(t)?(opened(t)?0:4):t.type===4?3:[3,6,13,16,17].includes(t.type)?1:0;
  if(t.b==='castle')bonus+=castleDefence;
  if(!opened(t))for(const a of interiors)if(a.hold&&t.inside?.includes(a.key))bonus+=a.hold;
- return t.troops*(s?power(s,t).def:1)+bonus
+ return Math.round(t.troops*(s?power(s,t).def:1)*cover(t))+bonus
 }
+// Fortune of battle. Each side's strength on the day is 80% to 120% of its paper strength, most often
+// close to 100%: the sum of two even rolls. The rolls come from the campaign seed and a battle counter,
+// so every player of a network game, and a reloaded save, sees the same result.
+const spread=.2;
+function fortune(s){
+ let h=Math.imul((s.seed|0)^0x5bd1e995,0x9E3779B1)+Math.imul(s.fights=(s.fights||0)+1,0x85EBCA6B);
+ const draw=()=>{h=Math.imul(h^h>>>15,0x2C1B3C6D);h=Math.imul(h^h>>>12,0x297A2D39);return ((h^h>>>15)>>>0)/4294967296};
+ return 1+spread*(draw()+draw()-1)
+}
+// Chance that an attack of the given strength beats a defence, with both sides rolling as above.
+function odds(attack,defence){
+ if(defence<=0)return 1;if(attack<=0)return 0;
+ const n=24,f=k=>{const x=(k+.5)/n;return 1+spread*(x<.5?Math.sqrt(2*x)-1:1-Math.sqrt(2*(1-x)))};
+ let won=0;for(let a=0;a<n;a++)for(let d=0;d<n;d++)won+=attack*f(a)>defence*f(d);
+ return won/n/n
+}
+// The computer attacks only when it wins at least three times in four.
+const favoured=(attack,defence)=>odds(attack,defence)>=.75;
+const chance=(attack,defence)=>Math.round(100*odds(attack,defence))+'% to win';
 function marchSize(p,t){return Math.min(t.troops,has(p,7)?8:5)}
 function landRoutes(s,p,f,u=force(p,false,f.world)){
  const reach=new Set(),queue=[[f.i,0]],seen=new Set([f.i]);
@@ -755,7 +779,7 @@ function upgrade(s){
  // Expanse saves from before pacts were removed lose any pact or offer still open.
  if(s.scenario==='expanse'){s.pacts={};s.offers=[]}
  // Games saved before difficulty levels play on Normal.
- s.level??=1;s.spyRolls??=0;
+ s.level??=1;s.fights??=0;s.spyRolls??=0;
  // Keep fort sites in older saves and the recorded outcomes of their battles.
  for(const t of s.map)if(t.b==='trench')t.b='castle';
  for(const entry of s.news??[])if(entry.battle?.fort==='trench')entry.battle.fort='castle';
@@ -1096,16 +1120,16 @@ function actions(s,p,t,from,energySupply,reach){
     if(from.vessel==='sub'||t.vessel==='sub')return [];
     return [{key:'sail',label:'Merge fleets',g:0,i:0,desc:'Combine into one fleet of '+(from.troops+t.troops)+' strength'+(cargo+(t.cargo||0)?' carrying '+(cargo+(t.cargo||0))+' troops':'')}];
    }
-   if(!t.type)return [{key:'sail',label:enemy?'Engage fleet':'Sail here',g:0,i:0,desc:enemy?'Defence '+defense(t,s)+' · '+(from.troops*force(p,true).atk>defense(t,s)?'Capture':'Attrition only'):'Move up to '+force(p,true).range+' sea tiles'+(cargo?' with '+cargo+' troops aboard':'')}];
+   if(!t.type)return [{key:'sail',label:enemy?'Engage fleet':'Sail here',g:0,i:0,desc:enemy?(t.troops?from.troops*force(p,true).atk+' attack vs '+defense(t,s)+' defence · '+chance(from.troops*force(p,true).atk,defense(t,s)):'Defence '+defense(t,s)):'Move up to '+force(p,true).range+' sea tiles'+(cargo?' with '+cargo+' troops aboard':'')}];
    // Ships fight from the sea: they attack coastal cities and armies but never go ashore.
    const fee=enemy?4+(deterred(s,s.players[t.owner])&&!t.camp?20:0):0;
    if(enemy&&(city(t)||t.troops)){
     const attack=from.troops*force(p,true).atk,d=defense(t,s);
-    list.push({key:'sail',label:city(t)?'Assault city':'Attack army',g:fee,i:0,desc:attack+' naval attack vs '+d+' defence · '+(attack>d?city(t)?'Capture'+(cargo?', '+Math.min(cargo,from.troops-Math.floor(d/force(p,true).atk))+' troops garrison':' with no garrison'):'Destroy army':'Fleet lost')});
+    list.push({key:'sail',label:city(t)?'Assault city':'Attack army',g:fee,i:0,desc:attack+' naval attack vs '+d+' defence · '+chance(attack,d)+' · '+(city(t)?'Capture'+(cargo?' and land up to '+cargo+' troops':' with no garrison'):'Destroy army')});
    }
    if(cargo){
     const attack=cargo*force(p).atk;
-    list.push({key:'land',label:t.tribe?'Challenge '+t.tribe:enemy?'Land '+cargo+' to attack':'Land '+cargo+' troops',g:fee,i:0,desc:enemy||t.tribe?attack+' attack vs '+defense(t,s)+' defence · '+(attack>defense(t,s)?'Capture':'Repelled'):'The fleet stays at sea'});
+    list.push({key:'land',label:t.tribe?'Challenge '+t.tribe:enemy?'Land '+cargo+' to attack':'Land '+cargo+' troops',g:fee,i:0,desc:enemy||t.tribe?attack+' attack vs '+defense(t,s)+' defence · '+chance(attack,defense(t,s)):'The fleet stays at sea'});
    }
    return list;
  }
@@ -1142,7 +1166,7 @@ function actions(s,p,t,from,energySupply,reach){
    const count=marchSize(p,from),attack=count*u.atk,enemy=t.owner!==-1&&t.owner!==p.id;
    if(t.owner===p.id&&t.troops&&!t.fleet&&from.troops>count&&around(s,from.i).includes(t))
     list.push({key:'merge',label:'Merge whole army',g:0,i:0,desc:'Move all '+from.troops+' strength to the adjacent army · '+(from.troops+t.troops)+' total'});
-   list.push({key:'move',label:t.tribe?'Challenge '+t.tribe:t.owner===p.id&&t.troops&&!t.fleet?'Merge '+count+' into army':enemy?'Attack with '+count:'March '+count+' here',g:enemy?4+(deterred(s,s.players[t.owner])&&!t.camp?20:0):0,i:0,desc:enemy||t.tribe?attack+' attack vs '+defense(t,s)+' defence · '+(attack>defense(t,s)?'Capture':'Repelled'):u.name+(t.owner===-1?' · Neutral ground':' · Reinforce')});
+   list.push({key:'move',label:t.tribe?'Challenge '+t.tribe:t.owner===p.id&&t.troops&&!t.fleet?'Merge '+count+' into army':enemy?'Attack with '+count:'March '+count+' here',g:enemy?4+(deterred(s,s.players[t.owner])&&!t.camp?20:0):0,i:0,desc:enemy||t.tribe?Math.round(attack*highGround(from,t))+' attack'+(highGround(from,t)>1?' from high ground':'')+' vs '+defense(t,s)+' defence · '+chance(attack*highGround(from,t),defense(t,s)):u.name+(t.owner===-1?' · Neutral ground':' · Reinforce')});
  }else if(claimCost(s,p,t)){
   list.push({key:'claim',label:t.world==='belt'?'Claim asteroid':claimCost(s,p,t)===28?'Charter coast':t.camp?'Claim occupied land':t.type===4?'Claim mountains':'Claim land',g:claimCost(s,p,t),i:0,desc:t.type===5?'Recover 12 gold and 6 science':t.type===4?'Mountain land for mines, observatories, dams, resorts and silos':'Extend your borders'});
  }else if(t.owner===p.id&&!t.camp){
@@ -1186,12 +1210,16 @@ function actions(s,p,t,from,energySupply,reach){
 }
 function affordable(s,p,a){return !!a&&!a.blocked&&p.left>0&&p.gold>=a.g&&stock(p,a.store)>=a.i&&(!a.power||(p.stageRound!==s.round&&age(p)>=6&&income(s,p).power>=a.power))}
 // Resolve once, before either tile changes. Only the marching force (or landing party) fights.
-function engage(s,p,t,kind,count,u){
- const q=s.players[t.owner],attack=count*u.atk,defence=defense(t,s),won=attack>defence;
+// Each side rolls its fortune, the stronger on the day wins, and a tie goes to the defender. The loser's
+// force is destroyed. The winner loses troops in proportion to the strength it overcame but always keeps
+// at least one, so a battle never ends with both sides wiped out.
+function engage(s,p,t,kind,count,u,from){
+ const q=s.players[t.owner],hit=u.atk*highGround(from,t),hold=power(s,t).def*cover(t);
+ const attack=count*hit*fortune(s),defence=defense(t,s)*fortune(s),won=attack>defence;
  return {
-  kind,attack,defence,...(t.world?{world:t.world}:{}),city:city(t)?t.name:'',fort:t.b==='castle'?t.b:'',
-  attacker:{id:p.id,era:u.eraIndex,before:count,after:won?count-Math.floor(defence/u.atk):0},
-  defender:{id:q.id,era:age(q),before:t.troops,after:won?0:Math.max(0,t.troops-Math.floor(attack/power(s,t).def))}
+  kind,attack:Math.max(1,Math.round(attack)),defence:Math.max(1,Math.round(defence)),...(t.world?{world:t.world}:{}),city:city(t)?t.name:'',fort:t.b==='castle'?t.b:'',
+  attacker:{id:p.id,era:u.eraIndex,before:count,after:won?Math.max(1,count-Math.floor(defence/hit)):0},
+  defender:{id:q.id,era:age(q),before:t.troops,after:won?0:Math.max(Math.min(1,t.troops),t.troops-Math.floor(attack/hold))}
  }
 }
 function hitLabel(s,t){
@@ -1376,20 +1404,20 @@ function play(s,p,key,i,source,cityName){
     if(key==='land')delete f.cargo;else f.troops-=count;
     if(water||f.camp&&!f.troops){f.owner=-1;f.fleet=false;delete f.camp;delete f.cargo}
     if(t.tribe){
-     const won=count*u.atk>t.guard;
+     const attack=count*u.atk*fortune(s),guard=t.guard*fortune(s),won=attack>guard;
      note(s,won?p.name+' defeats the '+t.tribe+' defenders.':t.tribe+' defenders repel '+p.name+'.');
-     if(!won){t.guard=Math.max(1,t.guard-count*u.atk);return true}
-     count-=Math.floor(t.guard/u.atk);
+     if(!won){t.guard=Math.max(1,t.guard-Math.floor(attack));return true}
+     count=Math.max(1,count-Math.floor(guard/u.atk));
      delete t.tribe;delete t.guard;
     }
     if(t.owner!==-1&&t.owner!==p.id){
-     const q=s.players[t.owner],battle=engage(s,p,t,water?'sea':key==='land'?'landing':'land',count,u);
+     const q=s.players[t.owner],battle=engage(s,p,t,water?'sea':key==='land'?'landing':'land',count,u,key==='move'?f:null);
      count=battle.attacker.after;
      if(!count){
       t.troops=battle.defender.after;
       if(t.cargo>t.troops)t.cargo=t.troops;
       if((t.fleet||t.camp)&&!t.troops){t.fleet=false;t.owner=-1;delete t.camp;delete t.cargo}
-      const msg=water&&!t.troops?'Both fleets sink in battle between '+p.name+' and '+q.name+'.':q.name+' repels an attack by '+p.name+'.';
+      const msg=q.name+' repels an attack by '+p.name+'.';
       note(s,msg,undefined,battle);return true
      }
      seize(s,p,t,q,battle);
@@ -1489,7 +1517,7 @@ function aiDiplomacy(s,p,foe=null){
   const army=military(s,p);
   const ratio=q=>q===foe?1:foe?Infinity:gov.aligned(p,q)?3:2;
   const victim=s.players.find(q=>!q.out&&q.id!==p.id&&pact(s,p.id,q.id)&&pact(s,p.id,q.id)<=3&&army>=ratio(q)*Math.max(1,military(s,q))&&p.gold>=4+(deterred(s,q)?20:0)
-   &&own.some(f=>f.troops&&!f.fleet&&around(s,f.i).some(t=>t.owner===q.id&&t.type!==4&&marchSize(p,f)*force(p).atk>defense(t,s))));
+   &&own.some(f=>f.troops&&!f.fleet&&around(s,f.i).some(t=>t.owner===q.id&&t.type!==4&&favoured(marchSize(p,f)*force(p).atk,defense(t,s)))));
   if(victim){breakPact(s,p.id,victim.id);return}
  }
  const rivals=s.players.filter(q=>!q.out&&q.id!==p.id&&!pact(s,p.id,q.id)&&s.round>=(s.pacts[key(q)]||-3)+3&&s.round>=(s.refused?.[key(q)]||-5)+5
@@ -1527,14 +1555,15 @@ function warPaths(s,p,goal){
  return dist
 }
 // Plays out marches from the adjacent stacks against tile t, strongest first. A lost attack still kills
-// defenders, so several marches can take a city that no single march could. Returns how many orders
+// defenders, so several marches can take a city that no single march could. The chain counts once its strikes
+// together take the tile with at least the chance `sure`: three times in four for an attack. Returns how many orders
 // the capture takes, or 0 if the orders, gold or troops at hand are not enough.
 // A war of attrition in the last four eras. A nation with twice the army of a rival keeps marching on that
 // rival's capital, or on any city of a rival down to its last four, even when it cannot take it this round.
 // Each march must kill at least half its own number of defenders.
 function wear(s,p,t,stacks,armies){
  if(s.round<=turns(s.pace)-4*s.pace||t.world)return false;
- const q=s.players[t.owner],u=force(p,false,t.world),d=power(s,t).def,m=Math.max(...stacks.map(f=>marchSize(p,f)));
+ const q=s.players[t.owner],u=force(p,false,t.world),d=power(s,t).def*cover(t),m=Math.max(...stacks.map(f=>marchSize(p,f)));
  if(Math.floor(m*u.atk/d)<Math.max(1,m/2))return false;
  if(t.i!==q.capital&&s.map.filter(c=>c.owner===q.id&&city(c)).length>4)return false;
  const mine=armies.reduce((n,f)=>n+f.troops,0)*u.atk,theirs=military(s,q);
@@ -1546,21 +1575,24 @@ function siege(s,p,t,stacks){
 // A strike is an army's strength, which marches in groups of at most 5 (8 with the right discovery), or
 // {n,atk} for a sea strike that goes in whole: a fleet's assault or the troops it lands. The strongest
 // strike goes first.
-function chain(s,p,t,sizes,held,orders,gold){
- const u=force(p,false,t.world),d=power(s,t).def,bonus=defense(t,s)-t.troops*d;
+function chain(s,p,t,sizes,held,orders,gold,sure=.75){
+ const u=force(p,false,t.world),d=power(s,t).def*cover(t),bonus=defense(t,s)-Math.round(t.troops*d);
  const fee=4+(deterred(s,s.players[t.owner])&&!t.camp?20:0),cap=has(p,7)?8:5;
  const left=sizes.map(x=>typeof x==='number'?{n:x,atk:u.atk,cap}:{n:x.n,atk:x.atk,cap:Infinity}).sort((a,b)=>b.n*b.atk-a.n*a.atk);
+ let miss=1;
  for(let k=1;k<=orders;k++){
   const x=left.find(x=>x.n>0);
   if(!x||gold<fee)return 0;
   const m=Math.min(x.n,x.cap),attack=m*x.atk;
-  if(attack>held*d+bonus)return k;
-  held=Math.max(0,held-Math.floor(attack/d));x.n-=m;gold-=fee;
+  miss*=1-odds(attack,Math.round(held*d)+bonus);
+  if(1-miss>=sure)return k;
+  // Plan for the strike failing. A garrison that holds always keeps at least one strength.
+  held=Math.max(Math.min(1,held),held-Math.floor(attack/d));x.n-=m;gold-=fee;
  }
  return 0
 }
 // City defence. For each of the nation's cities that an enemy army could reach within two marches next
-// round, the smallest garrison that no single rival can take. Each rival's armies attack in turn with its
+// round, the smallest garrison that no single rival can take more than one time in four. Each rival's armies attack in turn with its
 // gold, as a computer rival would besiege it. An army one march away uses all the rival's orders. An army
 // two marches away must first march to the city, taking a hex on the way if need be, so the rival keeps
 // about half its orders for attacks. A fleet near a coastal city can assault it with the whole fleet or
@@ -1609,7 +1641,7 @@ function dangers(s,p){
  for(const [j,by] of threats){
   const t=s.map[j];let most=0;
   for(const [q,{near,far}] of by){
-   const n=orders(q,s),takes=(sizes,k)=>h=>sizes.length&&chain(s,q,t,sizes,h,k,q.gold);
+   const n=orders(q,s),takes=(sizes,k)=>h=>sizes.length&&chain(s,q,t,sizes,h,k,q.gold,.25);
    const tests=[takes(near,n),takes([...near,...far],Math.floor(n/2))];
    let h=0;
    while(h<t.troops+24&&tests.some(x=>x(h)))h++;
@@ -1617,7 +1649,7 @@ function dangers(s,p){
   }
   for(const [q,x] of sea.get(j)||[]){
    let h=0;
-   while(h<t.troops+24&&chain(s,q,t,[x],h,1,q.gold))h++;
+   while(h<t.troops+24&&chain(s,q,t,[x],h,1,q.gold,.25))h++;
    most=Math.max(most,h);
   }
   need.set(j,most);
@@ -1957,15 +1989,15 @@ function planTurn(s,p,cfg){
       for(const a of actions(s,p,t,f,undefined,reach)){
        if(a.key==='sail'&&t.type){
         // Assault a coastal city or destroy a coastal army that the fleet can beat.
-        if(war&&f.troops*force(p,true).atk>defense(t,s))weigh(a,t,city(t)?70+cargo:30,f);
+        if(war&&favoured(f.troops*force(p,true).atk,defense(t,s)))weigh(a,t,city(t)?70+cargo:30,f);
        }else if(a.key==='land'){
         // Land troops on unclaimed shore away from home, or attack where they can win.
         // Beside the sea target, put the invasion force ashore as a beachhead for a siege.
         const beach=target&&cargo>=2&&around(s,target.i).includes(t);
         if(t.owner===-1){if(beach)weigh(a,t,50,f);else if(!around(s,j).some(u=>u.owner===p.id&&u.type))weigh(a,t,36,f)}
-        else if(war&&cargo*force(p).atk>defense(t,s))weigh(a,t,city(t)?75:beach?52:34,f);
+        else if(war&&favoured(cargo*force(p).atk,defense(t,s)))weigh(a,t,city(t)?75:beach?52:34,f);
        }else if(a.key==='sail'){
-        if(t.owner>=0&&(defense(t,s)>=f.troops*force(p,true).atk||!war))continue;
+        if(t.owner>=0&&(!favoured(f.troops*force(p,true).atk,defense(t,s))||!war))continue;
         // A loaded transport heads for the sea target. An empty one waits beside troops to board.
         if(target&&cargo>=2&&sea[j]<sea[f.i]){if(t.owner>=0||f.moved!==s.round)weigh(a,t,34+Math.min(10,3*(sea[f.i]-sea[j])),f);continue}
         if(target&&!cargo){
@@ -2017,7 +2049,7 @@ function planTurn(s,p,cfg){
       if(city(f)&&f.troops>5&&s.round>s.pace*2&&!t.troops&&around(s,t.i).some(u=>u.owner>=0&&u.owner!==p.id&&!pact(s,p.id,u.owner)))weigh(a,t,22,f);
       continue;
      }
-     if(t.owner>=0&&s.round>s.pace*2&&marchSize(p,f)*force(p,false,t.world).atk>defense(t,s))weigh(a,t,city(t)?75:32,f);
+     if(t.owner>=0&&s.round>s.pace*2&&favoured(marchSize(p,f)*force(p,false,t.world).atk*highGround(f,t),defense(t,s)))weigh(a,t,city(t)?75:32,f);
      else if(t.owner===-1&&f.troops>=3&&(!city(f)||f.troops>5))weigh(a,t,15+t.style,f);
     }
     // March spare troops toward the war target. A city keeps a garrison: 6 in the capital, 3 elsewhere,
@@ -2060,6 +2092,6 @@ function next(s){
   if(!s.win&&!s.selfplay&&!s.players.some(q=>!q.ai&&!q.out))victory(s,ranking(s)[0],'human elimination');
  }while(!s.win)
 }
-return {collect,stealable,unrest,capture,watching,spyRoll,startEra,eraStarts,grid,powerNeeds,needsPower,deterred,agentDescription,gov,governmentOptions,adopt,renewablePower,settlementPrice,cultureNames,controls,facilitiesFor,colonyName,portActions,pad,landingSite,flightCost,flightsTo,stock,improvements,culture,body,access,layout,canSettle,polar,worldNames,discovered,resources,sources,supply,industrialResearch,fundResearch,armyTargets,affordsUpkeep,construction,breakPact,inflation,inflate,interior,extraOrder,heights,interiors,cityOptions,cityDense,known,explore,wonders,wonderAction,owns,W,H,claimCost,citySites,sizes,upgrade,limit,force,unit,units,unlocked,agents,mission,eligible,landRoutes,syllabus,unlocks,obligation,dates,techEra,fee,countEra,paces,turns,mapTypes,rename,nameFree,nextCity,routes,nations,traits,colors,ages,costs,tech,land,buildings,project,age,orders,year,adjacent,around,owned,city,coast,choices,create,pact,income,growth,score,ranking,actions,affordable,play,treaty,next,aiTurn,lunar,defense,marchSize,levels,runaway,dangers,nuclear,drivers,launches,strikeTargets,driverTargets,nuclearSplash};
+return {collect,stealable,unrest,capture,watching,spyRoll,cover,highGround,odds,favoured,fortune,startEra,eraStarts,grid,powerNeeds,needsPower,deterred,agentDescription,gov,governmentOptions,adopt,renewablePower,settlementPrice,cultureNames,controls,facilitiesFor,colonyName,portActions,pad,landingSite,flightCost,flightsTo,stock,improvements,culture,body,access,layout,canSettle,polar,worldNames,discovered,resources,sources,supply,industrialResearch,fundResearch,armyTargets,affordsUpkeep,construction,breakPact,inflation,inflate,interior,extraOrder,heights,interiors,cityOptions,cityDense,known,explore,wonders,wonderAction,owns,W,H,claimCost,citySites,sizes,upgrade,limit,force,unit,units,unlocked,agents,mission,eligible,landRoutes,syllabus,unlocks,obligation,dates,techEra,fee,countEra,paces,turns,mapTypes,rename,nameFree,nextCity,routes,nations,traits,colors,ages,costs,tech,land,buildings,project,age,orders,year,adjacent,around,owned,city,coast,choices,create,pact,income,growth,score,ranking,actions,affordable,play,treaty,next,aiTurn,lunar,defense,marchSize,levels,runaway,dangers,nuclear,drivers,launches,strikeTargets,driverTargets,nuclearSplash};
 })();
 if(typeof module!=='undefined')module.exports=Game;
