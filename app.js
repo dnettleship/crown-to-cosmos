@@ -1296,6 +1296,9 @@ async function hostRoom(config,b){
   await join(info.id,info.seats[0],info)
  }catch{
   if($('error'))$('error').textContent='For separate devices, open Play.command in the Civ folder on the host Mac and create the game in the browser it opens.';
+  // PLANNED: on the hosted site the server is always online, so point players at a retry, not Play.command.
+  // const hosted=location.protocol==='https:';
+  // if($('error'))$('error').textContent=hosted?'The multiplayer server is unavailable. Try again in a minute.':'For separate devices, open Play.command in the Civ folder on the host Mac and create the game in the browser it opens.';
  }finally{b.disabled=false}
 }
 const seatURL=i=>room.host.base+'#'+room.id+'.'+room.host.seats[i];

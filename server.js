@@ -9,6 +9,20 @@ const lan=process.argv.includes('--lan');
 const local=Object.values(os.networkInterfaces()).flat().filter(a=>a.family==='IPv4'&&/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address)).map(a=>a.address);
 const share=lan&&local.length?local[0]:'127.0.0.1';
 const hosts=['localhost','127.0.0.1',...(lan?local:[])].map(h=>h+':'+port);
+// PLANNED, NOT ENABLED: hosted multiplayer on Lightsail behind CloudFront.
+// CloudFront serves the game files and sends only /room and /version here.
+// The service file (see infra/multiplayer-setup.sh) sets these variables:
+//   PUBLIC_URL     the site players open; invite links are built from it
+//   ORIGIN_SECRET  sent by CloudFront as X-Origin-Secret; requests without it
+//                  did not come through CloudFront and are refused
+//   HOST           0.0.0.0, so CloudFront can reach the server
+// const publicURL=process.env.PUBLIC_URL||null;
+// const originSecret=process.env.ORIGIN_SECRET||'';
+// const {timingSafeEqual}=require('node:crypto');
+// const fromCloudFront=req=>{
+//  const a=Buffer.from(String(req.headers['x-origin-secret']||'')),b=Buffer.from(originSecret);
+//  return b.length>0&&a.length===b.length&&timingSafeEqual(a,b)
+// };
 const check=b=>{if(!b)throw Error('Invalid request')};
 function create({players:roster,mapType=0,pace=15,level=1,scenario,seat=0}){
  check(G.paces.includes(pace));
@@ -34,6 +48,7 @@ function openRoom(s){
  const id=key(),seats=s.players.filter(p=>!p.ai).map(()=>key());
  rooms.set(id,{s,seats,plans:{},seen:Date.now()});
  return {id,seats,base:'http://'+share+':'+port+'/'};
+ // PLANNED: return {id,seats,base:publicURL||'http://'+share+':'+port+'/'};
 }
 function resolve(r){
  const s=r.s,n=r.seats.length;
@@ -101,6 +116,8 @@ for(const name of ['platform','earth','ocean','wasteland','ruined-sites','scorch
 function serve(req,res){
  const fail=code=>{res.writeHead(code);res.end()};
  if(!hosts.includes(req.headers.host))return fail(403);
+ // PLANNED: when hosted, trust the CloudFront secret header instead of the Host list.
+ // if(publicURL?!fromCloudFront(req):!hosts.includes(req.headers.host))return fail(403);
  res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
  if(req.method==='GET'&&req.url==='/version'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({version:4}))}
@@ -116,6 +133,9 @@ function serve(req,res){
  }
  if(req.url!=='/room'||req.method!=='POST')return fail(404);
  if(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host||req.headers['content-type']!=='application/json')return fail(403);
+ // PLANNED: when hosted, the browser's Origin is the HTTPS CloudFront site.
+ // const allowed=publicURL?new URL(publicURL).origin:'http://'+req.headers.host;
+ // if(req.headers.origin&&req.headers.origin!==allowed||req.headers['content-type']!=='application/json')return fail(403);
  let body='';req.setEncoding('utf8');
  req.on('data',chunk=>{body+=chunk;if(body.length>16000)req.destroy()});
  req.on('end',()=>{
@@ -127,6 +147,8 @@ function serve(req,res){
 }
 if(require.main===module){
  setInterval(()=>{for(const [k,r] of rooms)if(Date.now()-r.seen>86400000)rooms.delete(k)},600000).unref();
+ // PLANNED: when hosted, listen once on HOST (0.0.0.0) instead of the local addresses.
+ // for(const host of process.env.HOST?[process.env.HOST]:[...new Set(['127.0.0.1',...(lan?local:[])])]){
  for(const host of [...new Set(['127.0.0.1',...(lan?local:[])])]){
   http.createServer(serve).on('error',e=>console.error(host,e.message)).listen(port,host,()=>console.log('Crown to Cosmos on http://'+host+':'+port+'/'));
  }
