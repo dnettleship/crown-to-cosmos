@@ -1,5 +1,8 @@
 'use strict';
 const G=Game,$=id=>document.getElementById(id),app=$('app'),modal=$('overlay');
+// Technology pictures come from assets/technology.js. A server started before that file existed cannot
+// serve it, so Research and the guide still work without the pictures.
+const techArt=k=>typeof technologyArt==='function'?technologyArt(k):'';
 const paths={
  assembly:'M2 8l10-6 10 6H2Zm3 3v7m5-7v7m4-7v7m5-7v7M2 21h20',
  circuit:'M6 6h12v12H6zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z',
@@ -208,7 +211,7 @@ function help(){
  }
  for(const [j,keys] of G.syllabus.entries())for(const k of keys){
   const unlock=G.unlocks(k);
-  page('Technology',G.tech[k][0],G.ages[j]+' · '+G.fee(k,pace)+' science at '+(live?'this':'standard')+' speed.\n'+G.tech[k][1]+(unlock.length?'\nUnlocks '+unlock.join(', ')+'.':''),'research '+k,'View in Research',technologyArt(k))
+  page('Technology',G.tech[k][0],G.ages[j]+' · '+G.fee(k,pace)+' science at '+(live?'this':'standard')+' speed.\n'+G.tech[k][1]+(unlock.length?'\nUnlocks '+unlock.join(', ')+'.':''),'research '+k,'View in Research',techArt(k))
  }
  sectionName='Start here';
  box('Game Guide',`<input id="guidequery" type="search" placeholder="Search ships, oil, Moon, Mars, asteroids…" aria-label="Search guide"><div id="categories" class="seg"></div><div class="library"><nav id="topics"></nav><article id="article"></article></div>`,true,'Royal archives','guide');
@@ -845,7 +848,7 @@ function research(focus){
   const tier=G.techEra(k);
   const txt=done?'Discovered':on?'Researching':open?'Available':'Not yet';
   const unlocked=G.unlocks(k);
-  return btn('study '+k,`<span class="tech-title">${technologyArt(k)}<span><span class="kicker">${txt}</span><b>${G.tech[k][0]}</b></span></span><small>${G.tech[k][1]}</small>
+  return btn('study '+k,`<span class="tech-title">${techArt(k)}<span><span class="kicker">${txt}</span><b>${G.tech[k][0]}</b></span></span><small>${G.tech[k][1]}</small>
   ${unlocked.length?'<small class="gold">Unlocks '+unlocked.join(' · ')+'</small>':''}
   ${open&&!done?'<small>'+pts+' / '+cost+' science · '+Math.max(1,Math.ceil((cost-pts)/rate))+' rounds</small>'+barHTML(pts,cost):''}
   ${!open&&!done?'<small>Opens with the '+G.ages[tier]+' era</small>':''}`,on?'chosen':done?'done':open?(focus===k?'wanted':''):'closed',!open)
