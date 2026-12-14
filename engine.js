@@ -1433,7 +1433,7 @@ function warPaths(s,p,goal){
 // Plays out marches from the adjacent stacks against tile t, strongest first. A lost attack still kills
 // defenders, so several marches can take a city that no single march could. Returns how many orders
 // the capture takes, or 0 if the orders, gold or troops at hand are not enough.
-// A war of attrition in the last three eras. A nation with twice the army of a rival keeps marching on that
+// A war of attrition in the last four eras. A nation with twice the army of a rival keeps marching on that
 // rival's capital, or on any city of a rival down to its last four, even when it cannot take it this round.
 // Each march must kill at least half its own number of defenders.
 function wear(s,p,t,stacks,armies){
@@ -1538,7 +1538,7 @@ const aims=new WeakMap();
 function warTarget(s,p,stacks,world='earth',foe=null){
  const memory=aims.get(p)||{},last=memory[world],here=stacks.filter(f=>body(f)===world);
  const u=force(p,false,world),leader=ranking(s).find(q=>!q.out)?.id;
- // In the last three eras, wars aim to end nations: capitals draw armies, and so does a rival down to its last few cities.
+ // In the last four eras, wars aim to end nations: capitals draw armies, and so does a rival down to its last few cities.
  const late=s.round>turns(s.pace)-4*s.pace,cities=new Map();
  if(late)for(const t of s.map)if(t.owner>=0&&city(t))cities.set(t.owner,(cities.get(t.owner)||0)+1);
  const finish=t=>late?(t.i===s.players[t.owner].capital?8:0)+Math.max(0,4-(cities.get(t.owner)||0))*3:0;

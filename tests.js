@@ -350,7 +350,7 @@ for(const h of [2,3]){
   assert.equal(G.income(s,p).ind,ind+9+2*g.powered,'a powered deep mine and powered cities with Steam engines');
   p.tech.splice(p.tech.indexOf(6),1);assert.equal(G.income(s,p).powerInd,0,'no city power bonus without Steam engines');p.tech.push(6);
   p.research=0;p.labRound=0;p.ind=100;assert(G.industrialResearch(s,p));
-  delete dam.b;assert.equal(G.industrialResearch(s,p),null,'industrial research needs 1 power per city');
+  delete dam.b;assert.equal(G.industrialResearch(s,p),null,'industrial research needs 1 power per city');p.ind=999;p.research=null;
  }
  assert(!G.citySites(s,p).includes(t));
  p.tech.push(9,11);
@@ -365,6 +365,8 @@ for(const h of [2,3]){
  const q=s.players[1],base=G.around(s,t.i).find(n=>n.owner===p.id&&n.type&&n.type!==4);
  t.owner=q.id;t.b='silo';q.deterrence=true;t.troops=1;
  base.troops=8;q.tech=[];p.left=5;
+ assert.equal(G.actions(s,p,t,base).find(a=>a.key==='move').g,4,'an unpowered silo adds no deterrence fee');
+ G.owned(s,q).find(u=>u!==t&&!G.city(u)&&!u.b).b='hydro';
  const atk=G.actions(s,p,t,base).find(a=>a.key==='move');
  assert(atk&&atk.g===24&&atk.desc.includes('vs '+G.defense(t,s)+' defence'));
  assert(G.play(s,p,'move',t.i,base.i));
