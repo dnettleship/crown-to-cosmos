@@ -14,7 +14,7 @@ Choose **New Game**, pick Real Nations or Custom Nations, then set the total num
 
 Choose **New Game → Modern · 1940 → Begin in 1940** for a solo campaign against three AI rivals. Click any of the four nations to play as it; the others become AI rivals. **Reroll nations** draws all four custom nations again. Each draw has one Western, Eastern, Asian and Islamic nation. The preview shows your capital, national tradition and rivals. Quick has 41 rounds left, Standard has 61 and Epic has 101.
 
-The scenario uses a generated Continents world. All four nations have charted both poles and the New World. Each starts with four home cities and one overseas port, 30 population, a fleet, garrisons, working industries, a coal plant and one earlier wonder. All discoveries through Industrial are complete. Later resources still require their own discoveries. The three AI rivals each represent a different founding tradition, so any choice gives you a potential trade partner.
+The scenario uses a generated Continents world. The four nations divide every hex of the Old World between them. Both poles, every sea and most of the New World are charted, but the deepest inland parts of the New World continents remain terra incognita until an army or fleet goes to look. Each starts with four home cities and one overseas port, 30 population, a fleet, garrisons, working industries, a coal plant and one earlier wonder. All discoveries through Industrial are complete. Later resources still require their own discoveries. The three AI rivals each represent a different founding tradition, so any choice gives you a potential trade partner.
 
 ## Age of Spaceflight · 2030
 
@@ -149,6 +149,17 @@ Open **Wonders** to view all eight projects and compare progress. Each national 
 ## Technology notes
 
 The future eras are speculative game scenarios. Storage, clean power and rising demand draw on the [IEA's electricity grid outlook](https://www.iea.org/reports/electricity-2026/grids). The lunar programme draws on [NASA's lunar surface technology research](https://www.nasa.gov/lunar-surface-technology/). The dates, costs and game effects are design choices.
+
+## Who works on what
+
+Several AI assistants contribute to this project, each with its own area. See [AGENTS.md](AGENTS.md) for the working rules they share.
+
+* **Claude** (Claude Code): AI opponents, game rules, engine code, performance, tests and tooling.
+* **Grok Build** and **ChatGPT**: artwork and general game expansion, such as new scenarios, eras, buildings, units and content.
+
+## Deployment
+
+Every push to `main` deploys the game to [CloudFront](https://d2vym9069hpfr0.cloudfront.net/) through the GitHub Action in `.github/workflows/deploy.yml`. It runs the scenario and world tests, syncs the game files to S3 and clears the CloudFront cache. AWS access uses GitHub's OIDC login, so no AWS keys are stored in the repository. `./deploy.sh` still deploys by hand from this Mac.
 
 ## Files and testing
 

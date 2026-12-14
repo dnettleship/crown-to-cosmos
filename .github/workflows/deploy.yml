@@ -1,0 +1,51 @@
+# Upload the browser game to S3 and refresh CloudFront on every push to main.
+# AWS access comes from GitHub's OIDC token: no keys are stored in the repository.
+name: Deploy to CloudFront
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  BUCKET: crown-to-cosmos-80fa5688
+  DISTRIBUTION: E3VVDEPELIKNT9
+  URL: https://d2vym9069hpfr0.cloudfront.net/
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run tests
+        run: node government-tests.js && node world-tests.js
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::304707804854:role/crown-to-cosmos-deploy
+          aws-region: us-east-1
+
+      - name: Sync game files to S3
+        run: |
+          aws s3 sync . "s3://$BUCKET" --delete --only-show-errors \
+            --exclude '*' \
+            --include index.html --include style.css --include worlds.js \
+            --include governments.js --include engine.js --include modern.js \
+            --include space.js --include map.js --include combat-audio.js \
+            --include combat.js --include app.js --include 'assets/*' \
+            --exclude '*.DS_Store'
+
+      - name: Invalidate CloudFront cache
+        run: |
+          id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" \
+            --paths '/*' --query Invalidation.Id --output text)
+          echo "Invalidation $id: live within a minute or two at $URL"
