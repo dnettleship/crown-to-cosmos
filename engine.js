@@ -707,9 +707,40 @@ function create(players,seed=Math.floor(Math.random()*1e8),mapType=0,pace=15,lev
 const eraStarts=[
  {gold:32,ind:20,ring:1,towns:0,pop:3},{gold:60,ind:45,ring:2,towns:1,pop:6},
  {gold:100,ind:80,ring:2,towns:2,pop:10},{gold:150,ind:130,ring:2,towns:2,pop:15},
- {gold:220,ind:200,ring:2,towns:3,pop:21},{gold:290,ind:240,ring:3,towns:3,pop:28},
- {gold:360,ind:280,ring:3,towns:4,pop:36}
+ {gold:220,ind:200,ring:2,towns:3,pop:21},{gold:290,ind:240,ring:3,towns:3,pop:28,overseas:true},
+ {gold:360,ind:280,ring:3,towns:4,pop:36,overseas:true}
 ];
+// By the Digital era the New World is divided too. Each nation holds a port city on the New World
+// coast nearest its capital, and borders spread from those ports until every hex has an owner.
+function divideNewWorld(s){
+ geo.expand(s,2);
+ const land=t=>t.region==='south'&&t.type&&!t.world&&!t.hidden;
+ const ports=[];
+ for(const p of s.players){
+  const steps=new Map([[p.capital,0]]);
+  for(const [i,d] of steps)for(const k of adjacent(i,s))if(!steps.has(k)&&!s.map[k].world)steps.set(k,d+1);
+  const site=s.map.filter(t=>land(t)&&canSettle(t)&&coast(s,t)&&t.owner===-1&&!around(s,t.i).some(u=>city(u)||u.owner>=0)&&steps.has(t.i))
+   .sort((a,b)=>steps.get(a.i)-steps.get(b.i)||a.i-b.i)[0];
+  if(!site)continue;
+  Object.assign(site,{owner:p.id,b:'city',troops:3,name:nextCity(s,p,site)});
+  delete site.tribe;delete site.guard;ports.push(site)
+ }
+ let front=ports;
+ while(front.length){
+  const next=[];
+  for(const t of front)for(const u of around(s,t.i))if(land(u)&&u.owner===-1){u.owner=t.owner;next.push(u)}
+  front=next
+ }
+ // Islands out of reach of every port go to the nation with the nearest port.
+ const x=t=>t.i%s.w,y=t=>Math.floor(t.i/s.w);
+ for(const t of s.map)if(land(t)&&t.owner===-1&&ports.length)
+  t.owner=ports.reduce((a,b)=>Math.hypot(x(t)-x(b),y(t)-y(b))<Math.hypot(x(t)-x(a),y(t)-y(a))?b:a).owner;
+ // Independent tribes have long joined a nation. Their villages become market towns.
+ for(const t of s.map)if(land(t)){
+  if(t.tribe){delete t.tribe;delete t.guard;if(!t.b)t.b='market'}
+  if(t.type===5)t.type=1
+ }
+}
 function startEra(s,j){
  j=Math.max(0,Math.min(eraStarts.length-1,j|0));
  if(!j)return s;
@@ -719,11 +750,12 @@ function startEra(s,j){
  for(let r=1;r<plan.ring;r++)for(const p of s.players){
   for(const t of owned(s,p).filter(t=>!t.world))for(const u of around(s,t.i))if(u.owner===-1&&u.type&&u.type!==5&&!u.tribe&&!u.region&&!u.world)u.owner=p.id
  }
+ if(plan.overseas)divideNewWorld(s);
  for(const p of s.players){
   Object.assign(p,{tech:syllabus.slice(0,j).flat(),era:j,gold:plan.gold,ind:plan.ind});
-  const capital=s.map[p.capital],cities=[capital];
+  const capital=s.map[p.capital],cities=[capital,...owned(s,p).filter(t=>city(t)&&t!==capital)];
   for(let k=0;k<plan.towns;k++){
-   const sites=owned(s,p).filter(t=>canSettle(t)&&!t.b&&!city(t)&&!around(s,t.i).some(city))
+   const sites=owned(s,p).filter(t=>!t.region&&canSettle(t)&&!t.b&&!city(t)&&!around(s,t.i).some(city))
     .sort((a,b)=>around(s,b.i).filter(u=>u.owner===p.id).length-around(s,a.i).filter(u=>u.owner===p.id).length||a.i-b.i);
    if(!sites.length)break;
    const t=sites[0];
@@ -736,7 +768,7 @@ function startEra(s,j){
   for(let n=cities.length+extra;n<plan.pop;n++)cities[n%cities.length].pop++;
   p.pop=cities.reduce((n,t)=>n+t.pop,0);
   capital.troops=3+j;
-  for(const t of owned(s,p))if(!t.b&&work[t.type])t.b=work[t.type];
+  for(const t of owned(s,p))if(!t.b&&!t.region&&work[t.type])t.b=work[t.type];
   p.left=orders(p,s)+(p.ai?levels[s.level??1].extra:0);
  }
  // Earlier explorers have charted the world, nearest land and sea first. Each later era starts with
