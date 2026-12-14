@@ -21,6 +21,7 @@ const ModernScenario=(()=>{
    for(const p of s.players)Object.assign(p,{tech:G.syllabus.slice(0,4).flat(),era:4,pop:30,gold:220,ind:200});
    G.upgrade(s);
    if(!settle(s))continue;
+   partition(s);uncharted(s);
    const wonders=[0,1,2,3],founders=[...G.gov.branches([])];
    for(const p of s.players)s.wonders[take(wonders)]=p.id;
    // Move the chosen nation into the human seat without changing the world.
@@ -33,7 +34,7 @@ const ModernScenario=(()=>{
     // One AI of each tradition guarantees a potential partner for any choice.
     if(p.ai)G.adopt(s,p,take(founders))
    }
-   s.news.unshift({r:s.round,msg:'1940 · Four nations enter the Modern era. The New World and both poles are charted. Choose a government and look for trade partners in Nations.'});
+   s.news.unshift({r:s.round,msg:'1940 · Four nations divide the Old World. Both poles and most of the New World are charted, but a few interiors remain terra incognita. Choose a government and look for trade partners in Nations.'});
    return s
   }
   throw Error('Could not place four modern nations')
@@ -97,6 +98,46 @@ const ModernScenario=(()=>{
    for(const t of overseas)if(!t.b)t.b=({6:'mill',7:'mine',8:'farm'})[t.type]||'market'
   }
   return true
+ }
+ // By 1940 the Old World is fully partitioned. Borders spread outward over
+ // land one ring at a time, so each hex goes to the nearest heartland.
+ function partition(s){
+  const {w}=s,x=t=>t.i%w,y=t=>Math.floor(t.i/w);
+  const old=t=>t.type&&!t.region&&!t.world&&!t.hidden;
+  let front=s.map.filter(t=>old(t)&&t.owner>=0);
+  while(front.length){
+   const next=[];
+   for(const t of front)for(const u of G.around(s,t.i))if(old(u)&&u.owner===-1){u.owner=t.owner;next.push(u)}
+   front=next
+  }
+  // Islands with no land route go to the nearest capital.
+  for(const t of s.map)if(old(t)&&t.owner===-1){
+   const d=p=>Math.hypot(x(t)-x(s.map[p.capital]),y(t)-y(s.map[p.capital]));
+   t.owner=s.players.reduce((a,b)=>d(b)<d(a)?b:a).id
+  }
+ }
+ // A few New World interiors remain terra incognita: the land farthest from
+ // every border, hidden from all nations until a fleet or army goes to look.
+ // Each nation's own survey then trims whatever its fleets and cities can see.
+ function uncharted(s,count=3,radius=2,gap=4){
+  const dist=new Map(),queue=s.map.filter(t=>t.owner>=0).map(t=>t.i);
+  for(const i of queue)dist.set(i,0);
+  for(const i of queue)for(const u of G.around(s,i))if(!dist.has(u.i)){dist.set(u.i,dist.get(i)+1);queue.push(u.i)}
+  const far=t=>dist.get(t.i)??Infinity;
+  const sites=s.map.filter(t=>t.region==='south'&&t.type&&far(t)>=gap).sort((a,b)=>far(b)-far(a)||a.i-b.i);
+  const pockets=[];
+  for(const t of sites){
+   if(pockets.length===count)break;
+   const ring=[t.i],within=new Map([[t.i,0]]);
+   for(const i of ring)if(within.get(i)<radius)for(const u of G.around(s,i))if(!within.has(u.i)&&u.region==='south'&&u.owner===-1){within.set(u.i,within.get(i)+1);ring.push(u.i)}
+   if(pockets.some(p=>p.some(i=>within.has(i)||G.around(s,i).some(u=>within.has(u.i)))))continue;
+   pockets.push(ring)
+  }
+  for(const p of s.players){
+   for(const ring of pockets)for(const i of ring)p.chart[i]=false;
+   G.explore(s,p)
+  }
+  return pockets
  }
  return {create,settle}
 })();

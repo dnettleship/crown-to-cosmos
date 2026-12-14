@@ -71,11 +71,13 @@ function advance(s,p,era){
   assert.equal(s.players[0].governments.length,0);
   assert.deepEqual(s.players.slice(1).map(gov.family).sort(),['autocracy','communism','democracy']);
   assert.equal(new Set(s.map.filter(G.city).map(t=>t.name)).size,20);
+  assert(s.map.every(t=>!t.type||t.region||t.world||t.hidden||t.owner>=0),'every Old World land hex is owned');
   for(const p of s.players){
    assert(G.cultureNames[p.culture].nations.includes(p.name));
    assert(G.cultureNames[p.culture].capitals.includes(p.cap));
    assert.equal(G.age(p),4);assert.equal(p.tech.length,16);
-   assert(s.map.every(t=>G.known(s,p,t.i)));
+   const unknown=s.map.filter(t=>!G.known(s,p,t.i));
+   assert(unknown.some(t=>t.type)&&unknown.every(t=>t.region==='south'&&t.owner===-1),'only New World interiors are uncharted');
    assert(!s.map.some(t=>t.resource==='nuclear'&&G.discovered(s,p,t)));
    const tiles=G.owned(s,p),cities=tiles.filter(G.city),inc=G.income(s,p);
    assert.equal(cities.length,5);assert(cities.some(t=>t.region==='south'&&G.coast(s,t)));
