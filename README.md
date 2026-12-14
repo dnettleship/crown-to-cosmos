@@ -49,7 +49,7 @@ Open **Nations** to see government histories and propose trade. A pact lasts fiv
 
 ## First decisions
 
-Select a coloured grassland beside your capital and build a farm. A mine in the highlands supplies industry. Market towns generate gold. Open Research and choose your first discovery. Most eras offer four discoveries. The Modern era adds a fifth, Civil nuclear power. Two discoveries move you into the next era on its start date. Three let you advance up to a third of an era early.
+Select a coloured grassland beside your capital and build a farm. A mine in the highlands supplies industry. Market towns generate gold. Open Research and choose your first discovery. Every era offers at least six discoveries: eight in the Modern era and seven in the Digital and Resilience eras. Two discoveries move you into the next era on its start date. Three let you advance up to a third of an era early.
 
 You start with 3 orders each turn. You gain 1 more for every 10 population (up to 2) and 1 more for every two eras you reach (up to 3). Some discoveries and a wonder add more.
 
@@ -69,7 +69,7 @@ Battles involving your nation play at the bottom of the map. Each side shows its
 
 In solo play, attacks by computer rivals replay at the start of your next turn. Each side uses the era it had when the battle took place. Arrows and sword clashes give way to musket smoke, rifle fire, artillery bursts, missile trails and finally lasers. The animation and sound share the same timing. **Settings → Sound** mutes all game audio. You can leave **Ambient music** off and still hear combat.
 
-A castle on owned land has a base cost of 18 gold and 16 industry and adds 4 defence. It replaces the improvement on that tile. From City buildings, city walls add 4 defence, and from the Modern era city defences add 6 more. Walls share the city tile with its other buildings. Fort defence adds to the terrain, protects the tile with or without a garrison, and remains if the tile is captured. Forts produce no income.
+A castle on owned land has a base cost of 18 gold and 16 industry and adds 4 defence. It replaces the improvement on that tile. From City buildings, city walls add 4 defence, and from the Modern era city defences add 6 more. Every city also defends with +4 of its own, raised by 2 with Masonry and 3 more with Star forts. Walls share the city tile with its other buildings. Fort defence adds to the terrain, protects the tile with or without a garrison, and remains if the tile is captured. Forts produce no income.
 
 Nuclear weapons are a Modern discovery. Each fission warhead needs its own uranium deposit, and a nation may hold only three. Assemble one at the capital or at a weapon silo, then launch it from a weapon silo or a nuclear submarine. Both launchers are built after that discovery: up to three weapon silos, on owned land or mountains, and up to two nuclear submarines from a port. The blast removes the city, army, fleet or building on the tile and leaves radioactive wasteland, which cannot be built on. In the Digital era, thermonuclear weapons use the same stockpile and also have an even chance to glass each neighbouring tile. Fallout reclamation, a Resilience discovery, restores a wasteland you own at great cost. Destroying a capital moves that nation to its largest remaining city. A nation with no city left collapses, and its wonders are lost. Trade partners cannot be targeted until the pact ends. Computer nations treat a first strike as taboo. They launch only at a nation that has already used nuclear weapons, or as a last resort at an unarmed rival that has recently taken one of their cities. In The Expanse, an unarmed rival's colony on their Earth also counts. They launch at most once per era's worth of rounds, and they keep a single warhead unless a rival has launched or holds more. The missile silo on a mountain is still only nuclear deterrence: rivals pay extra gold to attack you. It does not launch a warhead. Earth warheads cannot strike the Moon, Mars or the Asteroid Belt. There, the same discovery fields mass driver satellites: 46 gold and 58 industry from that world, four in orbit at a time. A strike destroys everything on one tile and leaves the ground fit to settle. They cost less than a warhead and do not need uranium, so a war in space can destroy more.
 
@@ -151,12 +151,12 @@ Open **Assets** to send an agent to a foreign city. One agent can occupy a city,
 * **Sabotage** cuts the host's industry by 8 per round.
 * **Embezzle** moves 7 gold per round from the host's treasury to yours.
 * **Steal technology** copies one technology the host knows and you lack, from your era or earlier, at the next income round, then ends.
-* **Open the gates** strips the city of its own +4 defence, its walls and its city defences while the spies stay. Castles and terrain still count.
+* **Open the gates** strips the city of its own defence bonus (+4, more with Masonry and Star forts), its walls and its city defences while the spies stay. Castles and terrain still count.
 * **Incite unrest** costs the host 1 order each turn (it always keeps at least 1) and 3 food per round.
 
 Spies cannot target trade partners, nations with Adaptive cities, or governments immune to sabotage.
 
-Spy missions can fail. Spies are caught 20% of the time on arrival, which wastes the cost, and 10% at each of the host's income rounds while in place. From the Modern era, order **Counter-intelligence** at your capital, or at any city hosting spies, for 30 gold and 12 industry. For four income rounds it raises those chances to 50% and 35%. Capture rolls are seeded, so network games and reloaded saves agree.
+Spy missions can fail. Spies are caught 20% of the time on arrival, which wastes the cost, and 10% at each of the host's income rounds while in place. From the Modern era, order **Counter-intelligence** at your capital, or at any city hosting spies, for 30 gold and 12 industry. For four income rounds it raises those chances to 50% and 35%. **Cyber defence**, a Digital discovery, adds 15 points to each chance at all times. Capture rolls are seeded, so network games and reloaded saves agree.
 
 Computer rivals open the gates of the city they plan to attack and steal technology on a regular cycle. They run counter-intelligence when spies are at work in their cities.
 

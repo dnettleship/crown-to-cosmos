@@ -75,7 +75,7 @@ function advance(s,p,era){
   for(const p of s.players){
    assert(G.cultureNames[p.culture].nations.includes(p.name));
    assert(G.cultureNames[p.culture].capitals.includes(p.cap));
-   assert.equal(G.age(p),4);assert.equal(p.tech.length,16);
+   assert.equal(G.age(p),4);assert.equal(p.tech.length,G.syllabus.slice(0,4).flat().length);
    const unknown=s.map.filter(t=>!G.known(s,p,t.i));
    assert(unknown.some(t=>t.type)&&unknown.every(t=>t.region==='south'&&t.type&&t.owner===-1&&G.around(s,t.i).every(u=>u.type)),'only inland New World land is uncharted');
    assert(!s.map.some(t=>t.resource==='nuclear'&&G.discovered(s,p,t)));
@@ -307,7 +307,8 @@ function advance(s,p,era){
  // Open the gates strips the city bonus and walls but not the garrison.
  t.inside=['walls'];t.troops=4;const shut=G.defense(t,s);
  t.agent={key:'subvert',by:p.id,until:s.round+5};
- assert.equal(G.defense(t,s),shut-8);
+ // The city's own 4, Masonry's 2 and Star forts' 3, and the walls' 4.
+ assert.equal(G.defense(t,s),shut-13);
  // Embezzle moves gold; unrest costs food and an order.
  delete t.inside;t.agent={key:'heist',by:p.id,until:s.round+5};
  const before=[G.income(s,p).gold,G.income(s,q).gold];
@@ -330,7 +331,7 @@ function advance(s,p,era){
  q.tech.pop();q.left=1;q.gold=q.ind=99;
  assert.equal(G.actions(s,q,t).find(a=>a.key==='dismiss').label,'Expel spies');
  // Spies are sometimes caught on arrival, and counter-intelligence catches more of them.
- delete t.agent;
+ q.tech=q.tech.filter(k=>k!==47);delete t.agent;
  const send=()=>{let caught=0;for(let n=0;n<400;n++){delete t.agent;s.active=p.id;p.left=9;p.gold=p.ind=999;assert(G.play(s,p,'radical',t.i));if(!t.agent)caught++}return caught/400};
  const plain=send();assert(plain>.12&&plain<.28,'about 20% caught: '+plain);
  assert.equal(G.capture(s,q,false),.1);
@@ -343,5 +344,42 @@ function advance(s,p,era){
  t.agent={key:'radical',by:p.id,until:s.round+4};const rolls=s.spyRolls;G.collect(s,q);assert.equal(s.spyRolls,rolls);
  let gone=0;for(let n=0;n<400;n++){t.agent={key:'radical',by:p.id,until:s.round+3};G.collect(s,q);if(!t.agent)gone++}
  assert(gone/400>.25&&gone/400<.45,'about 35% caught in place: '+gone/400);
+ // Cyber defence adds 15 points to both chances, with or without counter-intelligence.
+ q.tech.push(47);
+ assert(Math.abs(G.capture(s,q,false)-.5)<1e-9&&Math.abs(G.capture(s,q,true)-.65)<1e-9);
+ q.watch=0;assert(Math.abs(G.capture(s,q,true)-.35)<1e-9&&Math.abs(G.capture(s,q,false)-.25)<1e-9);
+}
+{
+ // Every era offers at least six discoveries, and the new ones each change the rules they describe.
+ assert(G.syllabus.every(row=>row.length>=6));
+ assert.equal(new Set(G.syllabus.flat()).size,G.tech.length);
+ const s=G.create(roster,62),p=s.players[0],cap=s.map[p.capital];
+ const gain=(k,f)=>{const before=f();p.tech.push(k);const after=f();p.tech.pop();return after-before};
+ const n=G.income(s,p).cities;
+ assert.equal(gain(39,()=>G.income(s,p).gold),2*n,'Toll roads');
+ assert.equal(gain(46,()=>G.income(s,p).gold),3*n,'Online commerce');
+ assert.equal(gain(38,()=>G.income(s,p).science),n,'Cathedral schools');
+ assert.equal(gain(43,()=>G.income(s,p).science),2*n,'Telegraph');
+ assert.equal(gain(51,()=>G.income(s,p).ind),4*n,'Fusion reactors');
+ assert.equal(gain(48,()=>G.income(s,p).food),4*n,'Vertical farms');
+ p.pop=12;assert.equal(gain(40,()=>G.income(s,p).gold),4,'Double-entry banking');
+ assert.equal(gain(36,()=>G.defense(cap,s)),2,'Masonry');
+ assert.equal(gain(41,()=>G.defense(cap,s)),3,'Star forts');
+ assert.equal(gain(45,()=>G.force(p,true).atk),1,'Radar');
+ assert.equal(gain(45,()=>G.force(p,true).def),1,'Radar');
+ const site=G.owned(s,p).find(t=>!t.b);
+ site.b='market';assert.equal(gain(37,()=>G.income(s,p).gold),2,'Market fairs');
+ site.b='harbour';assert.equal(gain(42,()=>G.income(s,p).gold),4,'Canals');
+ assert.equal(gain(42,()=>G.income(s,p).ind),2,'Canals');
+ assert.equal(gain(49,()=>G.income(s,p).science),0,'Smart grids require power');
+ site.b='hydro';assert.equal(gain(49,()=>G.income(s,p).science),2*n,'Smart grids');
+ site.b='city';site.world='moon';
+ assert.equal(gain(50,()=>G.income(s,p).production.moon),6,'Space foundries');
+ assert.equal(gain(45,()=>G.force(p).atk),0,'Radar leaves armies alone');
+ const castle=()=>G.inflate(p,{key:'castle',g:100,i:100}).g;
+ assert.equal(gain(44,castle),-10,'Mass production');
+ assert.equal(gain(44,()=>G.inflate(p,{key:'recruit',g:100,i:100}).g),0,'Mass production leaves troops alone');
+ assert.equal(gain(44,()=>G.inflate(p,{key:'library',g:100,i:100}).g),-10,'Mass production covers city buildings');
+ assert.equal(gain(44,()=>G.inflate(p,{key:'reclaim',g:100,i:100}).g),0,'Mass production leaves reclamation alone');
 }
 console.log('Passed all 54 government paths, inherited bonuses, trade, saves, 1940 and 2030 starts, custom era starts, simultaneous choices and spy operations.');

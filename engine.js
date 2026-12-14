@@ -121,7 +121,8 @@ function year(r,pace=15){
 }
 // Discoveries cost far more each era, so research fills an era instead of finishing a few rounds in.
 const costs=[24,75,150,260,390,540,720,800];
-const syllabus=[[21,22,23,24],[0,1,2,25],[3,4,5,26],[6,7,8,27],[9,10,11,28,32,33],[12,13,14,29,34],[15,16,17,30,35],[18,19,20,31]];
+// Every era offers at least six discoveries. Two of them move a nation into the next era.
+const syllabus=[[21,22,23,24,36,37],[0,1,2,25,38,39],[3,4,5,26,40,41],[6,7,8,27,42,43],[9,10,11,28,32,33,44,45],[12,13,14,29,34,46,47],[15,16,17,30,35,48,49],[18,19,20,31,50,51]];
 const tech=[
  ['Guild charters','Mills and mines each produce 1 more industry.'],
  ['Crop rotation','Each farm yields 2 extra food.'],
@@ -158,7 +159,23 @@ const tech=[
  ['Civil nuclear power','Generate 9 power per nuclear plant. Each requires a uranium deposit.'],
  ['Nuclear weapons','Assemble fission warheads from uranium. A nation may hold three. On Earth, launch them from a weapon silo or a nuclear submarine. The blast removes everything on the tile and leaves radioactive wasteland. On the Moon, Mars and the Asteroid Belt, assemble mass driver satellites instead.'],
  ['Thermonuclear weapons','Fusion warheads destroy the target and may also glass neighbouring tiles into radioactive wasteland.'],
- ['Fallout reclamation','Spend a great sum of gold and industry to restore radioactive wasteland so it can be built on again.']
+ ['Fallout reclamation','Spend a great sum of gold and industry to restore radioactive wasteland so it can be built on again.'],
+ ['Masonry','Stone walls give every city 2 extra defence.'],
+ ['Market fairs','Each market town earns 2 extra gold.'],
+ ['Cathedral schools','Each Earth city yields 1 extra science.'],
+ ['Toll roads','Each Earth city earns 2 extra gold.'],
+ ['Double-entry banking','Gain 1 gold per 3 population.'],
+ ['Star forts','Angled bastions give every city 3 extra defence.'],
+ ['Canals','Each port town earns 4 extra gold and 2 extra industry.'],
+ ['Telegraph','Each Earth city yields 2 extra science.'],
+ ['Mass production','Earth buildings and city buildings cost 10% less.'],
+ ['Radar','Fleets gain 1 attack and 1 defence.'],
+ ['Online commerce','Each Earth city earns 3 extra gold.'],
+ ['Cyber defence','Raise the chance of catching spies by 15 percentage points on arrival and each income round.'],
+ ['Vertical farms','Each Earth city supplies 4 extra food.'],
+ ['Smart grids','Each powered city yields 2 extra science.'],
+ ['Space foundries','Each colony on the Moon, Mars or the Asteroid Belt produces 6 extra local industry.'],
+ ['Fusion reactors','Each Earth city yields 4 extra industry.']
 ];
 // IDs are stable across save files. Each technology only unlocks its own entries.
 const units=[
@@ -176,7 +193,8 @@ const drivers={ready:4,g:46,i:58};
 const doctrines={
  23:'Army movement +1',25:'Army defence +1',27:'Army attack +1',28:'Army movement +1',
  14:'Army defence +1',30:'Army attack +1',31:'Air transport over mountains and water',
- 4:'Fleet movement +1',6:'Fleet movement +1',19:'Fleet movement +2',11:'Nuclear deterrence project'
+ 4:'Fleet movement +1',6:'Fleet movement +1',19:'Fleet movement +2',11:'Nuclear deterrence project',
+ 36:'City defence +2',41:'City defence +3',45:'Fleet attack and defence +1'
 };
 const agents=[
  {key:'slaver',name:'Slaver',tech:2,g:22,i:8,art:12,desc:'Transfers 5 industry per round from a foreign city. Resistance costs you 4 gold per round. Ends with emancipation or the Modern era.'},
@@ -200,7 +218,7 @@ const unit=k=>units.find(u=>u.key===k);
 // Wonders, lunar stages, claims and agents already have their own era-specific prices.
 const inflation=p=>1+.3*age(p);
 function inflate(p,a){
- const b=gov.effects(p),discount=unit(a.key)?b.recruit:(b.build||0)+
+ const b=gov.effects(p),discount=unit(a.key)?b.recruit:(b.build||0)+(buildings[a.key]||interiors.some(x=>x.key===a.key)?10*has(p,44):0)+
   (sources.includes(a.key)||a.key==='hydro'?b.energy||0:0);
  const price=x=>Math.round(Math.round(x*inflation(p))*(100-(discount||0))/100);
  return {...a,g:price(a.g),i:price(a.i)}
@@ -234,7 +252,7 @@ function force(p,naval=false,world){
  const [art,old]=(naval?[[6,1],[6,1],[7,1],[8,1],[8,1],[11,0],[11,0],[11,0]]:
   [[4,0],[1,1],[2,1],[0,0],[4,1],[8,0],[9,0],[10,0]])[j];
  const base=j+1;
- return inflate(p,{...u,eraIndex:j,art,old:!!old,atk:base+(!naval&&(has(p,27)+has(p,30))),def:base+(!naval&&(has(p,25)+has(p,14))),
+ return inflate(p,{...u,eraIndex:j,art,old:!!old,atk:base+(naval?has(p,45):has(p,27)+has(p,30)),def:base+(naval?has(p,45):has(p,25)+has(p,14)),
   range:naval?3+has(p,4)+has(p,6)+2*has(p,19):1+has(p,23)+has(p,28)+2*has(p,31)})
 }
 function power(s,t){
@@ -283,7 +301,8 @@ const cover=t=>({2:1.25,6:1.25,3:1.5,4:1.5,13:1.5,16:1.5,17:1.5})[t?.type]||1;
 const highGround=(from,t)=>!!from&&from.type!==0&&cover(from)>=1.5&&cover(t)<1.5?1.2:1;
 function defense(t,s){
  if(t.tribe)return t.guard;
- let bonus=city(t)?(opened(t)?0:4):t.type===4?3:[3,6,13,16,17].includes(t.type)?1:0;
+ const o=s?.players[t.owner];
+ let bonus=city(t)?(opened(t)?0:4+(o?2*has(o,36)+3*has(o,41):0)):t.type===4?3:[3,6,13,16,17].includes(t.type)?1:0;
  if(t.b==='castle')bonus+=castleDefence;
  if(!opened(t))for(const a of interiors)if(a.hold&&t.inside?.includes(a.key))bonus+=a.hold;
  return Math.round(t.troops*(s?power(s,t).def:1)*cover(t))+bonus
@@ -321,11 +340,12 @@ function landRoutes(s,p,f,u=force(p,false,f.world)){
  }
  return [...reach]
 }
-const spyNote=' Spies are caught 20% of the time on arrival and 10% each income round after, more against counter-intelligence. Adaptive cities and governments immune to sabotage block spies. Trade partners are protected.';
+const spyNote=' Spies are caught 20% of the time on arrival and 10% each income round after, more against counter-intelligence or Cyber defence. Adaptive cities and governments immune to sabotage block spies. Trade partners are protected.';
 // Chance that spies are caught: on arrival, or at each of the host's income rounds while in place.
 // Counter-intelligence raises both for four income rounds.
 const watching=(s,q)=>(q?.watch||0)>s.round;
-const capture=(s,q,arrival)=>arrival?(watching(s,q)?.5:.2):(watching(s,q)?.35:.1);
+// Cyber defence adds 15 points to both chances.
+const capture=(s,q,arrival)=>(arrival?(watching(s,q)?.5:.2):(watching(s,q)?.35:.1))+(q&&has(q,47)?.15:0);
 // Spy rolls use their own seeded counter, so network players and reloaded saves agree and battles are unaffected.
 function spyRoll(s){
  let h=Math.imul((s.seed|0)^0x2f6b1c3d,0x9E3779B1)+Math.imul(s.spyRolls=(s.spyRolls||0)+1,0x85EBCA6B);
@@ -894,7 +914,7 @@ function income(s,p){
   troops+=t.troops+(t.cargo||0);
   if(t.world){
    if(city(t)){
-    cities++;gold+=5+(b.colonyGold||0);science+=8;production[t.world]+=8+(b.colonyInd||0);food+=b.colonyFood||0;
+    cities++;gold+=5+(b.colonyGold||0);science+=8;production[t.world]+=8+6*has(p,50)+(b.colonyInd||0);food+=b.colonyFood||0;
     for(const a of facilitiesFor(t))if(t.inside?.includes(a.key)){
      production[t.world]+=a.ind||0;science+=a.science||0;food+=a.food||0;gold+=a.gold||0
     }
@@ -904,12 +924,12 @@ function income(s,p){
    }
    continue
   }
-  if(city(t)){cities++;gold+=2+4*(has(p,4)&&coast(s,t));ind+=2+3*has(p,6);science+=2;food+=4*has(p,8)+3*has(p,16)}
+  if(city(t)){cities++;gold+=2+4*(has(p,4)&&coast(s,t))+2*has(p,39)+3*has(p,46);ind+=2+3*has(p,6)+4*has(p,51);science+=2+has(p,38)+2*has(p,43);food+=4*has(p,8)+3*has(p,16)+4*has(p,48)}
   for(const a of interiors)if(t.inside?.includes(a.key)){
    food+=a.food||0;science+=a.science||0;ind+=a.ind||0;gold+=a.gold||0
   }
-  if(t.b==='market')gold+=5;
-  if(t.b==='harbour')gold+=3;
+  if(t.b==='market')gold+=5+2*has(p,37);
+  if(t.b==='harbour'){gold+=3+4*has(p,42);ind+=2*has(p,42)}
   if(t.b==='farm'){food+=5+2*has(p,1)+2*has(p,13);gold+=3*has(p,13)}
   if(t.b==='mill'||t.b==='mine')ind+=(t.b==='mine'?5:4)+has(p,0)+2*has(p,9);
   if(t.b==='university'&&runs(s,p,t,g))science+=5+4*has(p,12);
@@ -951,7 +971,7 @@ function income(s,p){
  ind+=powerInd;gold-=fuel;
  const losses=s.round>6*s.pace&&!has(p,16)?(clean+9*nuclear.running<8?4:0)+2*coal.running+oil.running:0;
  const heat=Math.floor(losses*(100-(b.heat||0))/100);
- ind+=Math.floor(p.pop/2)*has(p,14)+16*has(p,19);science+=Math.floor(p.pop/2)*has(p,10);
+ ind+=Math.floor(p.pop/2)*has(p,14)+16*has(p,19);science+=Math.floor(p.pop/2)*has(p,10)+2*powered*has(p,49);gold+=Math.floor(p.pop/3)*has(p,40);
  if(owns(s,p,2))science+=Math.floor(science/2);
  if(owns(s,p,3))ind+=Math.floor(ind/2);
  // Government percentages add together. Flat pact and renewable bonuses
