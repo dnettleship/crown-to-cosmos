@@ -434,6 +434,8 @@ for(const h of [2,3]){
  p.tech=[21,22,0,1,3,4];p.era=2;p.research=6;p.ind=1000;
  assert.equal(G.age(p),2);assert.equal(G.industrialResearch(s,p),null);
  p.era=3;p.tech.push(25);p.research=6;assert.equal(G.age(p),3);
+ assert.equal(G.industrialResearch(s,p),null,'industrial research needs 1 power per city');
+ G.owned(s,p).find(u=>!G.city(u)&&!u.b).b='hydro';
  const sci=G.income(s,p).science,a=G.industrialResearch(s,p),left=p.left;
  assert.equal(a.science,sci);assert.equal(a.i,2*sci);
  assert(G.play(s,p,'fund',p.capital));
@@ -687,7 +689,9 @@ console.log('Passed tech-gated resource discovery, AI and human chart separation
  assert.equal(p.arsenal.length,3);
  assert(G.actions(s,p,cap).find(a=>a.key==='warhead').blocked.includes('limit'));
  assert(G.play(s,p,'weaponsilo',silo.i));
- assert(G.launches(silo));
+ assert(G.launches(silo)&&!G.launches(silo,s),'an unpowered weapon silo cannot launch');
+ G.owned(s,p).filter(u=>u!==silo&&!G.city(u)&&!u.b&&u.type).slice(0,2).forEach(u=>u.b='hydro');
+ assert(G.launches(silo,s));
  const army=G.owned(s,q).find(t=>!G.city(t)&&t.type===1);
  army.troops=40;
  assert(G.defense(army,s)>30);

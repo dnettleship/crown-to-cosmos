@@ -522,6 +522,18 @@ function warAlert(){
 }
 const price=a=>`<small class="row">${a.g?icon('coin',16)+a.g:''}${a.i?icon('hammer',16)+a.i:''}${a.power?icon('power',16)+a.power:''}</small>`;
 const stat=(k,t,v,add)=>`<span class="stat" title="${t}">${icon(k,22)}<span><small>${t}</small><b>${v}</b> ${add===undefined?'':'<em>'+(add>=0?'+':'')+add+'</em>'}</span></span>`;
+// Power in the header: supply against what cities and powered buildings ask for, opening Energy resources.
+function powerStat(p,v){
+ // Before any power technology there is nothing to build, so point to the first one instead of a shortage.
+ if(!v.power&&!G.sources.some(k=>p.tech.includes(G.obligation[k]))&&!p.tech.includes(G.obligation.hydro)){
+  const tip='No power yet · Steam engines unlocks coal plants · Open Energy resources';
+  return `<button data-do="power" class="plain power-stat locked" title="${tip}" aria-label="${tip}"><span class="stat">${icon('power',22)}<span><small>Power</small><b>–</b> <em class="dim">Steam engines</em></span></span></button>`
+ }
+ const need=v.cities+Object.values(v.demand).reduce((n,d)=>n+d.total*d.need,0),gap=need-v.power;
+ const note=!need&&!v.power?'':gap>0?'<em class="short">'+gap+'<span class="word"> short</span></em>':'<em>'+(v.power-need)+'<span class="word"> spare</span></em>';
+ const tip='Power '+v.power+' of '+need+' needed · '+v.powered+'/'+v.cities+' cities supplied'+(gap>0?' · Some cities or buildings are unpowered':'')+' · Open Energy resources';
+ return `<button data-do="power" class="plain power-stat${gap>0?' shortage':''}" title="${tip}" aria-label="${tip}"><span class="stat">${icon('power',22)}<span><small>Power</small><b>${v.power} / ${need}</b> ${note}</span></span></button>`
+}
 const barHTML=(v,total)=>`<div class="bar"><div style="width:${Math.min(100,100*v/total)}%"></div></div>`;
 const seenBlasts=new Set();
 function blastArt(thermo){
@@ -612,7 +624,7 @@ function render(){
  const target=k===null?(need?'Choose research':era===7?'Research complete':'Next era in '+G.dates[era+1]+' AD'):G.tech[k][0];
  const turns=k===null?'':Math.max(1,Math.ceil((cost-pts)/inc.science));
  $('head').innerHTML=`<div class="identity row">${shield(p)}<div><div class="kicker">${room?'Planning · ':''}Player ${p.id+1}</div><h3>${esc(p.name)}</h3></div></div>
- ${btn('economy',stat('coin','Gold',p.gold,inc.gold)+stat('hammer',era>=6?'Earth industry':'Industry',p.ind,inc.ind)+stat('science','Science',pts,inc.science)+stat('people','Population',p.pop)+stat('power','Power',inc.power),'plain resources grow')}
+ <div class="resources grow">${btn('economy',stat('coin','Gold',p.gold,inc.gold)+stat('hammer',era>=6?'Earth industry':'Industry',p.ind,inc.ind)+stat('science','Science',pts,inc.science)+stat('people','Population',p.pop),'plain stats')}${powerStat(p,inc)}</div>
  <div class="year"><h3>${date()}</h3><small>Round ${s.round} / ${G.turns(s.pace)}</small></div>${ib('pause','menu','Game menu')}`;
  const atPort=mine&&!t.camp&&t.type&&G.coast(s,t)&&(G.city(t)||t.b==='harbour');
  const held=(t.inside||[]).flatMap(k=>{const a=G.interiors.find(x=>x.key===k);return a?.hold?[a.label]:[]});

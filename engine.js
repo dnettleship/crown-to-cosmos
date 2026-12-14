@@ -1680,6 +1680,11 @@ function planTurn(s,p,cfg){
   // Once its own orders are spent, buy an extra one if it can keep a reserve of twice the price.
   if(!p.left){const a=extraOrder(s,p);if(!a||p.gold<2*a.g||p.ind<2*a.i||!play(s,p,'order'))break}
   let best=null,val=-1,inc=income(s,p),own=owned(s,p);
+  // Plants come before the buildings that need them: idle powered buildings, or a shortage of spare power
+  // once mountain buildings are available, make plants urgent while an unused resource site allows one.
+  const unmet=Object.values(inc.demand).reduce((n,d)=>n+(d.total-d.running)*d.need,0);
+  const canPlant=sources.some(k=>has(p,obligation[k])&&inc.supplyByType[k].sites>inc.supplyByType[k].plants);
+  const wantPower=unmet>0||age(p)>=3&&inc.spare<4;
   const castles=own.filter(u=>u.b==='castle').length;
   const sustain=a=>affordsUpkeep(s,p,a,inc);
   // The army cap grows by 5 strength per era from the Modern era, while upkeep stays affordable.
@@ -1794,7 +1799,7 @@ function planTurn(s,p,cfg){
     if(interior(a)){weigh(a,t,{granary:inc.food<7?48:12,library:27,guild:31,exchange:inc.gold<24?26:13,station:25,hospital:inc.food<14?34:11,academy:inc.science<costs[age(p)]*.45?30:12,archive:22,gardens:inc.food<12?24:13,spire:18,walls:endangered(t)?66:threatened(t)?58:(t.i===p.capital?24:10),defences:endangered(t)?62:threatened(t)?46:14}[a.key]||16);continue}
     if(sources.includes(a.key)){
      const upgrade=sources.includes(t.b)&&sources.indexOf(a.key)>sources.indexOf(t.b);
-     if(upgrade||((!t.b||t.b==='market')&&inc.power<Math.max(inc.cities+Object.values(inc.demand).reduce((n,d)=>n+(d.total-d.running)*d.need,0),age(p)>=5?12:0)))weigh(a,t,({coal:26,oil:33,nuclear:45,grid:69})[a.key]+10*upgrade);
+     if(upgrade||((!t.b||t.b==='market')&&(inc.power<Math.max(inc.cities+unmet,age(p)>=5?12:0)||wantPower)))weigh(a,t,({coal:26,oil:33,nuclear:45,grid:69})[a.key]+10*upgrade+(wantPower?30:0));
      continue
     }
     // A nation's single silo may replace another mountain building.
@@ -1805,11 +1810,11 @@ function planTurn(s,p,cfg){
      market:inc.gold<(s.round>=17?28:16)||p.ind>4*p.gold+200?39:10,city:inc.cities<3?35:12,university:inc.science<costs[age(p)]*.46&&p.tech.length<tech.length?47:8,
      recruit:t.troops<6&&inc.troops<21?16:0,
      deepmine:inc.ind<24?44:17,observatory:inc.science<costs[age(p)]*.5?40:12,skiresort:inc.gold<60?38:20,
-     hydro:inc.power<Math.max(inc.cities,8)?52:14,silo:46,
+     hydro:inc.power<Math.max(inc.cities+unmet,8)||wantPower?62:14,silo:46,
      weaponsilo:cfg.targeting===false?0:own.filter(u=>u.b==='weaponsilo').length?16:50,
      castle:exposed?Math.max(0,32-16*castles):0})[a.key];
-    // A building the grid cannot power yet is worth little until more plants come online.
-    if(v>0&&needsPower(p,a.key)&&inc.spare<powerNeeds[a.key])v=Math.floor(v/3);
+    // A building the grid cannot power waits for a plant. Without a site for one it is worth little.
+    if(v>0&&needsPower(p,a.key)&&inc.spare<powerNeeds[a.key])v=canPlant?0:Math.floor(v/3);
     // Spread mountain buildings across types instead of repeating the first good one.
     if(a.key in heights)v-=11*own.filter(u=>u.b===a.key).length;
     // A swap only beats other plans when the new building meets a real shortage.
