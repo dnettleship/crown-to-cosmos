@@ -208,7 +208,7 @@ function help(){
  }
  for(const [j,keys] of G.syllabus.entries())for(const k of keys){
   const unlock=G.unlocks(k);
-  page('Technology',G.tech[k][0],G.ages[j]+' · '+G.fee(k,pace)+' science at '+(live?'this':'standard')+' speed.\n'+G.tech[k][1]+(unlock.length?'\nUnlocks '+unlock.join(', ')+'.':''),'research '+k,'View in Research')
+  page('Technology',G.tech[k][0],G.ages[j]+' · '+G.fee(k,pace)+' science at '+(live?'this':'standard')+' speed.\n'+G.tech[k][1]+(unlock.length?'\nUnlocks '+unlock.join(', ')+'.':''),'research '+k,'View in Research',technologyArt(k))
  }
  sectionName='Start here';
  box('Game Guide',`<input id="guidequery" type="search" placeholder="Search ships, oil, Moon, Mars, asteroids…" aria-label="Search guide"><div id="categories" class="seg"></div><div class="library"><nav id="topics"></nav><article id="article"></article></div>`,true,'Royal archives','guide');
@@ -845,7 +845,7 @@ function research(focus){
   const tier=G.techEra(k);
   const txt=done?'Discovered':on?'Researching':open?'Available':'Not yet';
   const unlocked=G.unlocks(k);
-  return btn('study '+k,`<div class="kicker">${txt}</div><b>${G.tech[k][0]}</b><small>${G.tech[k][1]}</small>
+  return btn('study '+k,`<span class="tech-title">${technologyArt(k)}<span><span class="kicker">${txt}</span><b>${G.tech[k][0]}</b></span></span><small>${G.tech[k][1]}</small>
   ${unlocked.length?'<small class="gold">Unlocks '+unlocked.join(' · ')+'</small>':''}
   ${open&&!done?'<small>'+pts+' / '+cost+' science · '+Math.max(1,Math.ceil((cost-pts)/rate))+' rounds</small>'+barHTML(pts,cost):''}
   ${!open&&!done?'<small>Opens with the '+G.ages[tier]+' era</small>':''}`,on?'chosen':done?'done':open?(focus===k?'wanted':''):'closed',!open)

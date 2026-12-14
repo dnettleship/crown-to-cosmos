@@ -243,6 +243,10 @@ button.shield{background:none;border:0;padding:0}
 .sidebody .actions{margin-top:8px}
 .wanted{border-color:#f7d387;box-shadow:inset 0 0 16px #f7d38733}
 .techs{grid-template-columns:repeat(2,1fr)}
+.tech-art{width:62px;height:auto;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 46% 35%,var(--tone) 10%,#0c1725 93%);box-shadow:0 2px 5px #0006}
+.tech-title{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere}
+.techs .closed .tech-art{filter:saturate(.55);opacity:.8}
+#article .tech-art{display:block;width:min(148px,100%);margin:16px auto}
 .techs .gold{color:var(--gold)}
 .techs button{display:flex;flex-direction:column;align-items:stretch;justify-content:start;gap:2px}
 .techs button:enabled{border-color:#c4a36a99}
