@@ -122,6 +122,8 @@ button.shield{background:none;border:0;padding:0}
 .power-stat.shortage svg{color:#ff8a6b}
 .stat em.short{color:#ff9a7d}
 .stat em.dim{color:#a9a49a}
+.act small.upkeep{display:block;color:#e8c46a}
+.act small.upkeep.short{color:#ff9a7d}
 .power-stat.locked svg{color:#8d8a82}
 .stat{display:flex;gap:8px;align-items:center;text-align:left}
 .stat small{display:block;font-size:12px}

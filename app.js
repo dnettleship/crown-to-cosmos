@@ -120,7 +120,7 @@ function help(){
  page('Nation','Trade and diplomacy','Open Nations to propose trade. Human rivals can accept or decline. AI rivals accept automatically. AI rivals favour partners with the same current ideology even across oceans, then neighbours of similar strength. The offer appears in your journal and Nations, and a declined AI waits five rounds before asking again. From the third round of a pact, an AI whose army is at least twice yours, and that can win an attack on your border, may break the pact and attack. It cannot propose again for five rounds. Each partner receives 4 gold immediately and on the next four income collections, plus 3 per payment if they share a government family. Some governments add further trade income. An AI needs three times the strength to break a pact with a partner in its family. Attacks between partners are barred for five rounds.','world','Open Nations');
  page('Nation','Hotseat and simultaneous turns','Hotseat hides the board between players on one device. For simultaneous games, run Play.command on the host Mac. Select at least two humans and choose Simultaneous. Give each guest their own link on the same trusted network. Players plan independently, then lock orders. Priority rotates each round. Invalidated orders cost nothing. Never share your own seat link.');
  page('Nation','Industrial research','From the Industrial era, open Research to turn spare industry into science for your current project. Every 2 industry buys 1 science. You can do this once per round, up to your science income, so research can at most double. It does not use an order.','research','Open Research');
- page('Nation','Climate and energy','Resources appear when you research the corresponding technology and chart their tiles, in either order. Satellites reveal terrain only. Claim marked land or build an oil platform on a marked sea hex. Each site supplies one matching plant on ordinary Earth land you own outside cities. No mine is needed. Military presence alone does not count. Losing the resource idles a plant until supply returns. Look for C (coal), O (oil), U (uranium) and W (wind corridor).\nSteam engines unlock coal plants. Electrification unlocks oil plants and mountain hydro dams. Civil nuclear power unlocks nuclear plants. Networked labs unlock clean sites. Grid storage doubles wind and hydro output. A later plant on an existing plant tile costs half price.\nPower goes first to cities, 1 each. With Steam engines, each powered city adds 2 Earth industry. Spare power then runs missile and weapon silos (4 each), universities from the Modern era, deep mines and observatories (1 each). Unpowered buildings produce nothing, unpowered silos give no deterrence or launches, and industrial research needs 1 power per city. From 2030, heat costs 4 food below 8 clean or nuclear power, plus 2 per coal plant and 1 per oil plant. Adaptive cities prevent all heat losses.','power','Locate resources');
+ page('Nation','Climate and energy','Resources appear when you research the corresponding technology and chart their tiles, in either order. Satellites reveal terrain only. Claim marked land or build an oil platform on a marked sea hex. Each site supplies one matching plant on ordinary Earth land you own outside cities. No mine is needed. Military presence alone does not count. Losing the resource idles a plant until supply returns. Look for C (coal), O (oil), U (uranium) and W (wind corridor).\nSteam engines unlock coal plants. Electrification unlocks oil plants and mountain hydro dams. Civil nuclear power unlocks nuclear plants. Networked labs unlock clean sites. Grid storage doubles wind and hydro output. A later plant on an existing plant tile costs half price. Running plants cost gold every round: 2 for coal, 3 for oil and 2 for nuclear. Idle plants, wind and hydro cost nothing.\nPower goes first to cities, 1 each. With Steam engines, each powered city adds 2 Earth industry. Spare power then runs missile and weapon silos (4 each), universities from the Modern era, deep mines and observatories (1 each). Unpowered buildings produce nothing, unpowered silos give no deterrence or launches, and industrial research needs 1 power per city. From 2030, heat costs 4 food below 8 clean or nuclear power, plus 2 per coal plant and 1 per oil plant. Adaptive cities prevent all heat losses.','power','Locate resources');
  page('Nation','Winning the campaign','Conquer all other nations or lead on legacy in 2150. If all humans lose their capitals, the leading AI wins. The lunar programme opens the Moon for settlement. Colonies, buildings and land across all worlds count towards one national score.\nBase legacy awards 2 per claimed land tile, 4 per building, module or oil platform, 12 extra per city, 4 per person, 10 per discovery and 45 per lunar stage. Wonders can raise this score. Ties favour banked science, then gold, then seat order.','world','See standings');
  const flightAction=G.age(p)>=6?'flights':null;
  const ruins=['city','farm','castle','harbour','mine','grid','hydro','platform'].map(key=>
@@ -522,6 +522,15 @@ function warAlert(){
 }
 const price=a=>`<small class="row">${a.g?icon('coin',16)+a.g:''}${a.i?icon('hammer',16)+a.i:''}${a.power?icon('power',16)+a.power:''}</small>`;
 const stat=(k,t,v,add)=>`<span class="stat" title="${t}">${icon(k,22)}<span><small>${t}</small><b>${v}</b> ${add===undefined?'':'<em>'+(add>=0?'+':'')+add+'</em>'}</span></span>`;
+// A plant's gold upkeep, shown on its build button even when the button is disabled.
+// Upgrading a plant charges the difference. Only running plants pay upkeep.
+function plantUpkeep(p,v,a,t){
+ if(!G.sources.includes(a.key))return '';
+ const was=G.sources.includes(t.b)?G.resources[t.b].cost:0,more=G.resources[a.key].cost-was;
+ if(!more)return '<small class="upkeep">No gold upkeep'+(was?' change':'')+'</small>';
+ const sign=x=>(x>=0?'+':'')+x;
+ return '<small class="upkeep'+(v.gold-more<0?' short':'')+'">Upkeep −'+more+' gold per round · Gold income '+sign(v.gold)+' → '+sign(v.gold-more)+'</small>'
+}
 // Power in the header: supply against what cities and powered buildings ask for, opening Energy resources.
 function powerStat(p,v){
  // Before any power technology there is nothing to build, so point to the first one instead of a shortage.
@@ -531,7 +540,7 @@ function powerStat(p,v){
  }
  const need=v.cities+Object.values(v.demand).reduce((n,d)=>n+d.total*d.need,0),gap=need-v.power;
  const note=!need&&!v.power?'':gap>0?'<em class="short">'+gap+'<span class="word"> short</span></em>':'<em>'+(v.power-need)+'<span class="word"> spare</span></em>';
- const tip='Power '+v.power+' of '+need+' needed · '+v.powered+'/'+v.cities+' cities supplied'+(gap>0?' · Some cities or buildings are unpowered':'')+' · Open Energy resources';
+ const tip='Power '+v.power+' of '+need+' needed · '+v.powered+'/'+v.cities+' cities supplied'+(gap>0?' · Some cities or buildings are unpowered':'')+(v.fuel?' · Plants cost '+v.fuel+' gold per round':'')+' · Open Energy resources';
  return `<button data-do="power" class="plain power-stat${gap>0?' shortage':''}" title="${tip}" aria-label="${tip}"><span class="stat">${icon('power',22)}<span><small>Power</small><b>${v.power} / ${need}</b> ${note}</span></span></button>`
 }
 const barHTML=(v,total)=>`<div class="bar"><div style="width:${Math.min(100,100*v/total)}%"></div></div>`;
@@ -663,7 +672,7 @@ function render(){
  ${padLaunch&&p.tech.includes(34)?btn('arm thermo',`<div class="row between"><b>Launch thermonuclear weapon</b></div><small>${thermoN?thermoN+' thermonuclear warhead'+(thermoN>1?'s':'')+' ready · neighbouring tiles may be glassed':'Assemble a thermonuclear warhead first'}</small>`,'act',!thermoN||!p.left):''}
  ${orbit?btn('arm driver',`<div class="row between"><b>Mass driver strike</b></div><small>${ready?ready+' satellite'+(ready>1?'s':'')+' over '+G.worldNames[t.world]+' · destroys one tile · 1 order':'Assemble a mass driver satellite first'}</small>`,'act',!ready||!p.left):''}
  ${(p.tech.includes(33)||stock.length)&&!f&&!t.world&&(G.city(t)||G.launches(t,s))?'<small class="gold">Warheads '+stock.length+' / '+G.nuclear.warheads+(thermoN?' · '+thermoN+' thermonuclear':'')+'</small>':''}
- ${available.map(a=>btn('act '+a.key,`<div class="row between"><b>${a.label}</b>${price(a)}</div><small>${a.blocked||shortfall(p,a)||a.desc}</small>`,'act',!G.affordable(s,p,a))).join('')}
+ ${available.map(a=>btn('act '+a.key,`<div class="row between"><b>${a.label}</b>${price(a)}</div><small>${a.blocked||shortfall(p,a)||(G.sources.includes(a.key)?a.desc.replace(/ · (\d+ gold|No) upkeep/,''):a.desc)}</small>${plantUpkeep(p,inc,a,t)}`,'act',!G.affordable(s,p,a))).join('')}
  ${!f&&mine&&G.canSettle(t)&&!t.world&&!t.camp&&!G.city(t)&&!p.tech.includes(24)&&G.coast(s,t)?btn('research 24','Port town requires Shipbuilding','plain gold'):''}
  ${!f&&mine&&t.b&&!G.city(t)&&(!t.world||G.canSettle(t))?'<small>'+(['coal','oil','nuclear'].includes(t.b)?'Upgrade this plant at half price. '+(!p.tech.includes(12)?'Research Networked labs for clean power.':''):'New construction replaces this building.')+'</small>':''}</div>`;
  $('side').innerHTML=`<div class="sidebody">
@@ -864,7 +873,7 @@ function powerBox(){
  <div><b>Silos</b> · An unpowered missile silo gives no deterrence, and an unpowered weapon silo cannot launch.</div>
  <div><b>Lunar programme</b> · From Resilience, the three stages need ${G.project.map(x=>x[3]).join(', ')} power in total. The game checks this total but doesn't use it up.</div>
  <div><b>Climate</b> · From ${G.dates[6]} AD, you lose 4 food per round with under 8 clean or nuclear power, plus 2 per coal plant and 1 per oil plant. Adaptive cities prevent these losses. <span class="gold">${hot?'Heat currently costs '+v.heat+' food per round.':'You have '+lowCarbon+' clean or nuclear power.'}</span></div>
- <div><b>Upkeep</b> · Coal, oil and nuclear plants cost gold every round. Wind and hydro cost nothing.</div>
+ <div><b>Upkeep</b> · Each running coal plant costs 2 gold per round, oil 3 and nuclear 2. Idle plants, wind and hydro cost nothing. <span class="gold">${v.fuel?'Your plants cost '+v.fuel+' gold per round, already taken from your gold income.':'You pay no plant upkeep.'}</span></div>
  </div>${rule('Sources')}
  <p>Research reveals resources on explored land, including places you already own. Claim land deposits or build a platform on offshore oil from a fleet or adjacent land. Each site supplies one matching plant. Oil clusters near the equator, uranium near the poles.</p>
  <div class="wonders">${G.sources.map(key=>{
@@ -874,7 +883,7 @@ function powerBox(){
  return `<section class="entry">
  <div class="row">${Pieces.building(key,p,74)}<div><h3>${b[0]}</h3><b style="color:${a.color}">${a.symbol} · ${a.name}</b></div></div>
  <small>${key==='grid'?G.renewablePower(p):a.power} power · ${a.cost} gold upkeep per plant</small>
- ${ready?`<div>${supply.sites} sites held · ${supply.running}/${supply.plants} plants running</div>
+ ${ready?`<div>${supply.sites} sites held · ${supply.running}/${supply.plants} plants running${a.cost&&supply.running?' · −'+a.cost*supply.running+' gold per round':''}</div>
  ${supply.running<supply.plants?'<small class="gold">Supply shortage · Claim more sites.</small>':''}
  ${btn('resource '+key,seen?'Locate sites · '+seen+' charted':'No sites charted','wide',!seen)}
  ${btn('plant '+key,'Show building sites','chosen',supply.sites<=supply.plants)}`:btn('research '+tech,'Reveal with '+G.tech[tech][0],'wide')}
@@ -892,7 +901,7 @@ function economy(){
  <p>At ${n+1} population · ${summary(next,now)}</p>
  <p class="sub">Every 2 people add 1 gold. Every 3 add 1 industry and 1 science. Each person adds ${G.owns(s,p,5)?8:4} legacy. Public education and Robotics increase these yields.</p>
  ${rule('Per round')}<div class="stack">${[['Gold',v.gold],['Industry',v.ind],['Science',v.science],['Food',v.food]].map(([t,i])=>'<div class="row between"><b>'+t+'</b><span class="gold">'+(i>=0?'+':'')+i+'</span></div>').join('')}
- <small>${G.traits[p.trait].join(' · ')}<br>Trade +${v.trade} gold · Upkeep −${v.upkeep} gold${v.armsIndustry?' · Military upkeep −'+v.armsIndustry+' industry':''} · Heat −${v.heat} food<br>Agent effects · ${v.missionGold} gold · ${v.missionIndustry} industry · ${v.missionScience} science</small>
+ <small>${G.traits[p.trait].join(' · ')}<br>Trade +${v.trade} gold · Army upkeep −${v.upkeep} gold${v.fuel?' · Plant upkeep −'+v.fuel+' gold':''}${v.armsIndustry?' · Military upkeep −'+v.armsIndustry+' industry':''} · Heat −${v.heat} food<br>Agent effects · ${v.missionGold} gold · ${v.missionIndustry} industry · ${v.missionScience} science</small>
  ${G.wonders.map((w,k)=>G.owns(s,p,k)?'<small>'+w.name+' · '+w.effect+'</small>':'').join('')}
  <p>${v.cities} cities · ${v.troops} total strength</p>
  ${Worlds.spaceWorlds.filter(mapped).map(k=>'<div class="row between"><b>'+G.worldNames[k]+' industry</b><span class="gold">'+G.stock(p,k)+' · +'+v.production[k]+' per round</span></div>').join('')}
