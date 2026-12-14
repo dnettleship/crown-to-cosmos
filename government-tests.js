@@ -273,6 +273,21 @@ function advance(s,p,era){
   }
   assert.deepEqual(JSON.stringify(G.startEra(G.create(custom,500+era,mapType,15,1),era)),JSON.stringify(s))
  }
+ // Later starts chart more of Earth: every sea and coast by Modern, all of it from Digital.
+ for(const mapType of [0,1,2,3]){
+  let last=0;
+  for(let era=0;era<G.eraStarts.length;era++){
+   const s=G.startEra(G.create(custom,640+mapType,mapType,15,1),era);
+   const earth=s.map.filter(t=>!t.world&&!t.hidden);
+   for(const p of s.players){
+    G.explore(s,p);
+    const share=earth.filter(t=>G.known(s,p,t.i)).length/earth.length;
+    if(era>=5)assert.equal(share,1);
+    if(era===4)assert(earth.every(t=>t.type&&!G.around(s,t.i).some(u=>!u.type)||G.known(s,p,t.i)));
+    if(!p.id){assert(share>last||share===1,'era '+era+' charts more than the one before');last=share}
+   }
+  }
+ }
  const plain=G.create(custom,77);assert.equal(JSON.stringify(G.startEra(G.create(custom,77),0)),JSON.stringify(plain));
  const room=api({cmd:'create',players:custom.map((p,id)=>({...p,ai:id>1})),era:4});
  assert(room.id);assert.throws(()=>api({cmd:'create',players:custom.map((p,id)=>({...p,ai:id>1})),era:9}))

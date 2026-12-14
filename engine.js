@@ -739,6 +739,21 @@ function startEra(s,j){
   for(const t of owned(s,p))if(!t.b&&work[t.type])t.b=work[t.type];
   p.left=orders(p,s)+(p.ai?levels[s.level??1].extra:0);
  }
+ // Earlier explorers have charted the world, nearest land and sea first. Each later era starts with
+ // more of Earth charted, every sea and coast by the Modern era and all of it from the Digital era.
+ const share=[0,.25,.4,.55,.75][j];
+ for(const p of s.players){
+  explore(s,p);
+  if(j>=5)continue;
+  const earth=s.map.filter(t=>!t.world&&!t.hidden),seen=new Set(owned(s,p).filter(t=>!t.world).map(t=>t.i));
+  if(j>=4)for(const t of earth)if(!t.type||around(s,t.i).some(u=>!u.type))p.chart[t.i]=true;
+  let charted=earth.filter(t=>p.chart[t.i]).length;
+  for(const i of seen){
+   if(charted>=share*earth.length)break;
+   if(!p.chart[i]){p.chart[i]=true;charted++}
+   for(const k of adjacent(i,s))if(!s.map[k].hidden&&!s.map[k].world)seen.add(k)
+  }
+ }
  note(s,'The campaign opens in '+year(s.round,s.pace)+' AD, in the '+ages[j]+' era.');
  return s
 }
