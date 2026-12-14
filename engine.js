@@ -1793,6 +1793,8 @@ function planTurn(s,p,cfg){
   // Counter-intelligence pays when spies are already at work, or now and then when rivals can send them.
   const spied=own.some(u=>agents.find(a=>a.key===u.agent?.key)?.spy);
   const spyRivals=s.players.some(q=>!q.out&&q.id!==p.id&&has(q,29)&&!pact(s,p.id,q.id));
+  // Spies pick the operation that suits the moment: open the gates of a city about to be attacked,
+  // steal a technology the host has and we lack, rob a rich treasury, otherwise sabotage or stir unrest now and then.
   const spyValue=(a,t)=>{
    const q=s.players[t.owner],often=s.round%6===0;
    if(a.key==='subvert')return aimOn(t)?.tile===t?48:0;
