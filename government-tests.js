@@ -277,4 +277,51 @@ function advance(s,p,era){
  const room=api({cmd:'create',players:custom.map((p,id)=>({...p,ai:id>1})),era:4});
  assert(room.id);assert.throws(()=>api({cmd:'create',players:custom.map((p,id)=>({...p,ai:id>1})),era:9}))
 }
-console.log('Passed all 54 government paths, inherited bonuses, trade, saves, 1940 and 2030 starts, custom era starts and simultaneous choices.');
+{
+ // Spies choose between five operations, each with its own effect on the host.
+ const s=G.create(roster,61),[p,q]=s.players,t=s.map[q.capital];
+ advance(s,p,6);q.tech=G.syllabus.slice(0,7).flat().filter(k=>k!==16);q.era=6;
+ const ops=G.agents.filter(a=>a.spy).map(a=>a.key);
+ assert.deepEqual(ops,['radical','heist','theft','subvert','unrest']);
+ for(const k of ops)assert(G.eligible(s,p,t,G.agents.find(a=>a.key===k)),k+' can target a rival');
+ // Open the gates strips the city bonus and walls but not the garrison.
+ t.inside=['walls'];t.troops=4;const shut=G.defense(t,s);
+ t.agent={key:'subvert',by:p.id,until:s.round+5};
+ assert.equal(G.defense(t,s),shut-8);
+ // Embezzle moves gold; unrest costs food and an order.
+ delete t.inside;t.agent={key:'heist',by:p.id,until:s.round+5};
+ const before=[G.income(s,p).gold,G.income(s,q).gold];
+ delete t.agent;
+ assert.equal(before[0]-G.income(s,p).gold,7);assert.equal(G.income(s,q).gold-before[1],7);
+ const food=G.income(s,q).food;
+ t.agent={key:'unrest',by:p.id,until:s.round+5};
+ assert.equal(G.income(s,q).food,food-3);assert.equal(G.unrest(s,q),1);
+ G.collect(s,q);assert.equal(q.left,G.orders(q,s)-1);
+ // Steal technology takes the oldest missing technology at the sender's next income round, then ends.
+ const want=G.stealable(p,q)[0];assert(want!==undefined);
+ t.agent={key:'theft',by:p.id,until:s.round+5};
+ G.collect(s,p);
+ assert(p.tech.includes(want));assert(!t.agent);
+ // Trade partners, Adaptive cities and immune governments are off limits.
+ q.tech.push(16);
+ for(const k of ops)assert(!G.eligible(s,p,t,G.agents.find(a=>a.key===k)));
+ t.agent={key:'radical',by:p.id,until:s.round+5};assert.equal(G.mission(s,q,t),null);
+ // Expel spies with one order.
+ q.tech.pop();q.left=1;q.gold=q.ind=99;
+ assert.equal(G.actions(s,q,t).find(a=>a.key==='dismiss').label,'Expel spies');
+ // Spies are sometimes caught on arrival, and counter-intelligence catches more of them.
+ delete t.agent;
+ const send=()=>{let caught=0;for(let n=0;n<400;n++){delete t.agent;s.active=p.id;p.left=9;p.gold=p.ind=999;assert(G.play(s,p,'radical',t.i));if(!t.agent)caught++}return caught/400};
+ const plain=send();assert(plain>.12&&plain<.28,'about 20% caught: '+plain);
+ assert.equal(G.capture(s,q,false),.1);
+ s.active=q.id;q.left=2;q.gold=q.ind=99;
+ assert(G.play(s,q,'counterintel',q.capital));assert(G.watching(s,q));assert.equal(G.capture(s,q,false),.35);
+ assert(!G.actions(s,q,t).some(a=>a.key==='counterintel'),'one campaign at a time');
+ assert(G.actions(s,p,t).find(a=>a.key==='radical').desc.includes('50% chance of capture'));
+ const wary=send();assert(wary>.4&&wary<.6,'about 50% caught: '+wary);
+ // Spies in place are caught at the host's income round, but not in the round they arrive.
+ t.agent={key:'radical',by:p.id,until:s.round+4};const rolls=s.spyRolls;G.collect(s,q);assert.equal(s.spyRolls,rolls);
+ let gone=0;for(let n=0;n<400;n++){t.agent={key:'radical',by:p.id,until:s.round+3};G.collect(s,q);if(!t.agent)gone++}
+ assert(gone/400>.25&&gone/400<.45,'about 35% caught in place: '+gone/400);
+}
+console.log('Passed all 54 government paths, inherited bonuses, trade, saves, 1940 and 2030 starts, custom era starts, simultaneous choices and spy operations.');

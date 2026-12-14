@@ -152,7 +152,7 @@ const tech=[
  ['Chartered trade','Open branches in other nations.'],
  ['Professional army','Professional training increases your army’s attack.'],
  ['Field logistics','Mobile supply lines let armies travel farther.'],
- ['Covert networks','Send spies to disrupt industry abroad.'],
+ ['Covert networks','Send spies abroad to sabotage industry, embezzle gold, steal technology, open city gates or incite unrest.'],
  ['Powered suits','Equip expeditionary teams for long marches.'],
  ['Autonomous flight','Cross sea and mountains with air transports.'],
  ['Civil nuclear power','Generate 9 power per nuclear plant. Each requires a uranium deposit.'],
@@ -181,7 +181,13 @@ const doctrines={
 const agents=[
  {key:'slaver',name:'Slaver',tech:2,g:22,i:8,art:12,desc:'Transfers 5 industry per round from a foreign city. Resistance costs you 4 gold per round. Ends with emancipation or the Modern era.'},
  {key:'company',name:'Corporation',tech:26,g:26,i:8,art:13,desc:'Earn 9 gold per round from a foreign branch. Its host gains 2 industry. Requires an active trade pact to open.'},
- {key:'radical',name:'Spies',tech:29,g:35,i:12,art:14,desc:'Sabotage cuts the host’s industry by 8 per round. Adaptive cities and Surveillance State prevent this. Trade partners are protected.'},
+ // Spy operations share one portrait and the same rules for who can be targeted: never a trade partner,
+ // and never a nation with Adaptive cities or a government immune to sabotage.
+ {key:'radical',spy:true,name:'Spies · Sabotage',tech:29,g:35,i:12,art:14,desc:'Sabotage cuts the host’s industry by 8 per round.'},
+ {key:'heist',spy:true,name:'Spies · Embezzle',tech:29,g:30,i:10,art:14,desc:'Move 7 gold per round from the host’s treasury to yours.'},
+ {key:'theft',spy:true,name:'Spies · Steal technology',tech:29,g:45,i:14,art:14,desc:'At the next income round, copy one technology the host knows and you lack, from your era or earlier. The mission then ends.'},
+ {key:'subvert',spy:true,name:'Spies · Open the gates',tech:29,g:30,i:10,art:14,desc:'The city loses its own defence bonus and its walls and city defences while the spies stay. Castles and terrain still count.'},
+ {key:'unrest',spy:true,name:'Spies · Incite unrest',tech:29,g:32,i:10,art:14,desc:'The host has 1 order fewer each turn and loses 3 food per round. A nation always keeps at least 1 order.'},
  {key:'analyst',name:'Data envoy',tech:12,g:30,i:10,art:15,desc:'Gain 8 science per round from a partner city. Your partner gains 2 science. Requires a trade pact to start.'}
 ];
 const obligation={platform:9,harbour:24,university:3,coal:6,oil:9,nuclear:32,grid:12,mill:21,hydro:9,silo:11,weaponsilo:33};
@@ -272,9 +278,9 @@ function unlocks(k){
 }
 function defense(t,s){
  if(t.tribe)return t.guard;
- let bonus=city(t)?4:t.type===4?3:[3,6,13,16,17].includes(t.type)?1:0;
+ let bonus=city(t)?(opened(t)?0:4):t.type===4?3:[3,6,13,16,17].includes(t.type)?1:0;
  if(t.b==='castle')bonus+=castleDefence;
- for(const a of interiors)if(a.hold&&t.inside?.includes(a.key))bonus+=a.hold;
+ if(!opened(t))for(const a of interiors)if(a.hold&&t.inside?.includes(a.key))bonus+=a.hold;
  return t.troops*(s?power(s,t).def:1)+bonus
 }
 function marchSize(p,t){return Math.min(t.troops,has(p,7)?8:5)}
@@ -291,14 +297,32 @@ function landRoutes(s,p,f,u=force(p,false,f.world)){
  }
  return [...reach]
 }
-function agentDescription(p,a){
- return a.key==='radical'&&gov.effects(p).espionage?a.desc.replace('by 8','by '+(8+gov.effects(p).espionage)):a.desc
+const spyNote=' Spies are caught 20% of the time on arrival and 10% each income round after, more against counter-intelligence. Adaptive cities and governments immune to sabotage block spies. Trade partners are protected.';
+// Chance that spies are caught: on arrival, or at each of the host's income rounds while in place.
+// Counter-intelligence raises both for four income rounds.
+const watching=(s,q)=>(q?.watch||0)>s.round;
+const capture=(s,q,arrival)=>arrival?(watching(s,q)?.5:.2):(watching(s,q)?.35:.1);
+// Spy rolls use their own seeded counter, so network players and reloaded saves agree and battles are unaffected.
+function spyRoll(s){
+ let h=Math.imul((s.seed|0)^0x2f6b1c3d,0x9E3779B1)+Math.imul(s.spyRolls=(s.spyRolls||0)+1,0x85EBCA6B);
+ h=Math.imul(h^h>>>15,0x2C1B3C6D);h=Math.imul(h^h>>>12,0x297A2D39);return ((h^h>>>15)>>>0)/4294967296
 }
+const counterIntel={key:'counterintel',label:'Counter-intelligence',g:30,i:12,desc:'For four income rounds, spies sent against you are caught 50% of the time on arrival and 35% each income round after, up from 20% and 10%.'};
+function agentDescription(p,a){
+ const desc=a.key==='radical'&&gov.effects(p).espionage?a.desc.replace('by 8','by '+(8+gov.effects(p).espionage)):a.desc;
+ return a.spy?desc+spyNote:desc
+}
+// Technologies spies could take from q: ones q knows and p lacks, from p's era or earlier, oldest first.
+function stealable(p,q){
+ return q.tech.filter(k=>!p.tech.includes(k)&&techEra(k)<=age(p)).sort((a,b)=>techEra(a)-techEra(b)||a-b)
+}
+// Spies opening the gates strip a city of its own defence bonus and its walls.
+const opened=t=>t.agent?.key==='subvert';
 function eligible(s,p,t,a){
  if(!a||!t||t.world||!known(s,p,t.i)||!city(t)||t.owner<0||t.owner===p.id||t.agent||!unlocked(p,a))return false;
  const q=s.players[t.owner],partner=pact(s,p.id,q.id)>0;
  if(a.key==='slaver')return !partner&&p.era<4&&!has(p,8)&&!has(q,8);
- if(a.key==='radical')return !partner&&!has(q,16)&&!gov.effects(q).immune;
+ if(a.spy)return !partner&&!has(q,16)&&!gov.effects(q).immune&&(a.key!=='theft'||stealable(p,q).length>0);
  return partner
 }
 function mission(s,p,t){
@@ -307,7 +331,7 @@ function mission(s,p,t){
  if(!a||until<=s.round||s.players[by].out||by===t.owner)return null;
  // Judge the mission by its sender and host, never by the player whose income is being counted.
  const host=s.players[t.owner],sender=s.players[by];
- if(key==='slaver'&&(sender.era>=4||has(host,8)||has(sender,8))||key==='radical'&&(has(host,16)||gov.effects(host).immune))return null;
+ if(key==='slaver'&&(sender.era>=4||has(host,8)||has(sender,8))||a.spy&&(has(host,16)||gov.effects(host).immune))return null;
  return a
 }
 // Flat defence added on top of the tile's terrain. A garrison's own defence is counted separately.
@@ -731,7 +755,7 @@ function upgrade(s){
  // Expanse saves from before pacts were removed lose any pact or offer still open.
  if(s.scenario==='expanse'){s.pacts={};s.offers=[]}
  // Games saved before difficulty levels play on Normal.
- s.level??=1;
+ s.level??=1;s.spyRolls??=0;
  // Keep fort sites in older saves and the recorded outcomes of their battles.
  for(const t of s.map)if(t.b==='trench')t.b='castle';
  for(const entry of s.news??[])if(entry.battle?.fort==='trench')entry.battle.fort='castle';
@@ -825,23 +849,26 @@ function income(s,p){
  }
  const partners=s.players.filter(q=>!q.out&&pact(s,p.id,q.id));
  const trade=partners.reduce((sum,q)=>sum+gov.payment(p,q),0);
- let missionGold=0,missionIndustry=0,missionScience=0;
+ let missionGold=0,missionIndustry=0,missionScience=0,missionFood=0;
  for(const t of s.map){
   if(!t.agent||!mission(s,p,t))continue;
   const {key,by}=t.agent;
   if(by===p.id){
    if(key==='company')missionGold+=9;
    if(key==='slaver'){missionIndustry+=5;missionGold-=4}
-   if(key==='analyst')missionScience+=8
+   if(key==='analyst')missionScience+=8;
+   if(key==='heist')missionGold+=7
   }
   if(t.owner===p.id){
    if(key==='company')missionIndustry+=2;
    if(key==='slaver')missionIndustry-=5;
    if(key==='radical')missionIndustry-=8+(gov.effects(s.players[by]).espionage||0);
-   if(key==='analyst')missionScience+=2
+   if(key==='analyst')missionScience+=2;
+   if(key==='heist')missionGold-=7;
+   if(key==='unrest')missionFood-=3
   }
  }
- gold+=missionGold;ind=Math.max(0,ind+missionIndustry);science+=missionScience;
+ gold+=missionGold;ind=Math.max(0,ind+missionIndustry);science+=missionScience;food+=missionFood;
  if(owns(s,p,0))food+=6+3*owned(s,p).filter(t=>t.b==='farm').length;
  if(owns(s,p,1))gold+=6*(cities+owned(s,p).filter(t=>t.b==='harbour').length);
  const {supplyByType,clean,power,powered,spare,demand}=g;
@@ -864,7 +891,7 @@ function income(s,p){
  food=boost(food,b.food);
  // Base upkeep is 1 gold per 3 strength and, from Modern, 1 industry per strength.
  const upkeep=upkeepCost(p,Math.floor(troops/3)),armsIndustry=age(p)>=4?upkeepCost(p,troops):0;
- return {production,gold:gold-upkeep,ind:ind-armsIndustry,armsIndustry,food:Math.max(0,food-heat),science,power,clean,hydro,supplyByType,fuel,powered,powerInd,spare,demand,cities,troops,trade,heat,upkeep,missionGold,missionIndustry,missionScience};
+ return {production,gold:gold-upkeep,ind:ind-armsIndustry,armsIndustry,food:Math.max(0,food-heat),science,power,clean,hydro,supplyByType,fuel,powered,powerInd,spare,demand,cities,troops,trade,heat,upkeep,missionGold,missionIndustry,missionScience,missionFood};
 }
 const growth=p=>7+2*p.pop;
 // How packed a city looks. Population and city buildings each step the skyline up.
@@ -895,10 +922,34 @@ function score(s,p){
 }
 function ranking(s){return [...s.players].sort((a,b)=>score(s,b)-score(s,a)||b.science-a.science||b.gold-a.gold)}
 function victory(s,p,why){s.win={id:p.id,why};note(s,p.name+' wins by '+why+'.')}
+// Spies stealing technology act at their sender's next income round, then leave.
+function stealTech(s,p){
+ for(const t of s.map){
+  if(t.agent?.by!==p.id||t.agent.key!=='theft'||!mission(s,p,t))continue;
+  const q=s.players[t.owner],[k]=stealable(p,q);
+  delete t.agent;
+  if(k===undefined){note(s,p.name+'’s spies in '+t.name+' find nothing worth stealing.',p.id);continue}
+  p.tech.push(k);delete p.progress[k];if(p.research===k)p.research=null;
+  note(s,p.name+' steals '+tech[k][0]+' from '+q.name+'. '+(unlocks(k).length?'Unlocked '+unlocks(k).join(', ')+'.':tech[k][1]))
+ }
+}
+// At p's income round, spies in its cities may be caught. Spies sent last round have just faced their arrival roll, since the round advances before income.
+function sweep(s,p){
+ for(const t of s.map){
+  if(t.owner!==p.id||!t.agent||t.agent.until>=s.round+4||!agents.find(a=>a.key===t.agent.key)?.spy||!mission(s,p,t))continue;
+  if(spyRoll(s)<capture(s,p,false)){
+   note(s,p.name+' catches '+s.players[t.agent.by].name+'’s spies in '+t.name+'.');delete t.agent
+  }
+ }
+}
+// Each city of p where spies incite unrest costs p one order.
+const unrest=(s,p)=>s.map.filter(t=>t.owner===p.id&&t.agent?.key==='unrest'&&mission(s,p,t)).length;
 function collect(s,p){
  const before=age(p);
  p.era=Math.min(7,Math.floor((s.round-1)/s.pace));p.early=(s.round-1)%s.pace>=Math.ceil(s.pace*2/3);
  for(const t of s.map)if(t.agent&&!mission(s,p,t))delete t.agent;
+ sweep(s,p);
+ stealTech(s,p);
  const inc=income(s,p),edge=brain(s,p).edge||0;
  // Hard computer rivals collect a share more of each positive yield.
  if(edge)for(const k of ['gold','ind','science'])if(inc[k]>0)inc[k]+=Math.floor(inc[k]*edge);
@@ -920,7 +971,7 @@ function collect(s,p){
  }else if(!choices(p).length&&age(p)<7)p.science=Math.min(p.science+inc.science,Math.floor(fee(syllabus[age(p)+1][0],s.pace)/2));
  if(age(p)>before)modernize(s,p);
  if(owned(s,p).some(t=>t.b==='silo'))p.deterrence=true;
- p.left=orders(p,s)+(brain(s,p).extra||0);explore(s,p);
+ p.left=Math.max(Math.min(1,orders(p,s)),orders(p,s)+(brain(s,p).extra||0)-unrest(s,p));explore(s,p);
  const found=k!==null&&p.research===null&&sources.find(key=>obligation[key]===k);
  if(found){
   const seen=s.map.filter(t=>t.resource===found&&discovered(s,p,t));
@@ -1101,7 +1152,8 @@ function actions(s,p,t,from,energySupply,reach){
   const heads=warheadActions(s,p,t);
   if(city(t)){
    list.push(...heads,...cityOptions(p,t),...portActions(s,p,t));
-   if(t.agent)list.push({key:'dismiss',label:t.agent.key==='slaver'?'Emancipate':'Remove agent',g:0,i:0,desc:'Immediately end the foreign mission'});
+   if(age(p)>=4&&!watching(s,p)&&(t.i===p.capital||agents.find(a=>a.key===t.agent?.key)?.spy))list.push({...counterIntel});
+   if(t.agent)list.push({key:'dismiss',label:t.agent.key==='slaver'?'Emancipate':agents.find(a=>a.key===t.agent.key)?.spy?'Expel spies':'Remove agent',g:0,i:0,desc:'Immediately end the foreign mission'});
    const u=force(p);list.push({...u,label:'Reinforce army +'+u.qty,desc:u.atk+' attack · '+u.def+' defence · '+u.range+' range'});
    if(t.i===p.capital&&has(p,11)&&!p.deterrence&&!owned(s,p).some(u=>u.b==='silo'))list.push({key:'deterrence',label:'Nuclear deterrence',g:95,i:125,desc:'Rivals pay 20 extra gold to attack your territory.'});
   }
@@ -1127,7 +1179,8 @@ function actions(s,p,t,from,energySupply,reach){
    }
   }
  }else if(city(t)){
-  for(const a of agents)if(eligible(s,p,t,a))list.push({...a,label:'Send '+a.name,desc:agentDescription(p,a)})
+  const q=s.players[t.owner];
+  for(const a of agents)if(eligible(s,p,t,a))list.push({...a,label:'Send '+a.name,desc:agentDescription(p,a)+(a.spy?' '+Math.round(capture(s,q,true)*100)+'% chance of capture on arrival here'+(watching(s,q)?' while '+q.name+' runs counter-intelligence':'')+'.':'')})
  }
  return list;
 }
@@ -1274,8 +1327,11 @@ function play(s,p,key,i,source,cityName){
    (t.inside??=[]).push(key);
    note(s,t.name+' completes its '+a.label+'. '+a.desc+(a.hold?' while the city stands.':' each round.'),p.id)
  }else if(key==='dismiss'){delete t.agent}
- else if(agents.some(x=>x.key===key)){
-  t.agent={key,by:p.id,until:s.round+5};note(s,p.name+' sends a '+a.name+' to '+t.name+'.')
+ else if(key==='counterintel'){p.watch=s.round+5;note(s,p.name+' starts a counter-intelligence campaign.',p.id)}
+ else if(a.spy&&spyRoll(s)<capture(s,s.players[t.owner],true)){
+  note(s,s.players[t.owner].name+' catches '+p.name+'’s spies entering '+t.name+'. The mission fails.')
+ }else if(agents.some(x=>x.key===key)){
+  t.agent={key,by:p.id,until:s.round+5};note(s,a.spy?p.name+' sends spies to '+t.name+'.':p.name+' sends a '+a.name+' to '+t.name+'.')
  }else if(a.ship){t.fleet=true;t.vessel=key;t.troops=a.qty;t.owner=p.id}
  else if(unit(key))t.troops+=a.qty;
  else if(key==='deterrence')p.deterrence=true;
@@ -1734,6 +1790,17 @@ function planTurn(s,p,cfg){
   const spare={farm:inc.food>=12,mill:inc.ind>=40,mine:inc.ind>=40,market:inc.gold>=40};
   // One foreign mission at a time, plus one more for every four cities.
   const missions=s.map.filter(u=>u.agent?.by===p.id).length<1+Math.floor(inc.cities/4);
+  // Counter-intelligence pays when spies are already at work, or now and then when rivals can send them.
+  const spied=own.some(u=>agents.find(a=>a.key===u.agent?.key)?.spy);
+  const spyRivals=s.players.some(q=>!q.out&&q.id!==p.id&&has(q,29)&&!pact(s,p.id,q.id));
+  const spyValue=(a,t)=>{
+   const q=s.players[t.owner],often=s.round%6===0;
+   if(a.key==='subvert')return aimOn(t)?.tile===t?48:0;
+   if(a.key==='theft')return often?30:8;
+   if(a.key==='heist')return q.gold>=80?(often?27:6):0;
+   if(a.key==='unrest')return often&&q.capital===t.i?25:2;
+   return often?24:3
+  };
   const weigh=(a,t,v,f)=>{if(v>val&&affordable(s,p,a)){val=v;best=[a.key,t?.i,f?.i]}};
   weigh(lunar(p),null,200);
   // From the round armies may attack, pick a war target on each world where the nation has armies,
@@ -1823,7 +1890,7 @@ function planTurn(s,p,cfg){
     }
     if(overseas&&t.region==='south'&&(a.key==='claim'||a.key==='city')&&canSettle(t))weigh(a,t,(a.key==='city'?62:42)+t.style);
     if(polar(t)&&a.key==='claim'&&discovered(s,p,t))weigh(a,t,35);
-    if(agents.some(x=>x.key===a.key)){if(missions)weigh(a,t,s.round%6===0?24:3);continue}
+    if(agents.some(x=>x.key===a.key)){if(missions)weigh(a,t,spyValue(a,t));continue}
     if(a.key==='warhead'||a.key==='fusionhead'){if(cfg.targeting!==false&&armsRace(s,p))weigh(a,t,a.key==='fusionhead'?52:46);continue}
     if(a.key==='reclaim'){if(p.gold>a.g*2&&stock(p,a.store)>a.i*2)weigh(a,t,22);continue}
     if(unit(a.key)){if(a.ship){
@@ -1846,7 +1913,7 @@ function planTurn(s,p,cfg){
     // From the Industrial era, once land runs out, a new city may replace a building on a valid site.
     const swap=!!spare[t.b]&&['farm','mill','mine','market','university'].includes(a.key);
     if(t.b&&!city(t)&&!swap&&a.key!=='harbour'&&!(a.key==='silo'&&t.type===4&&t.b!=='hydro')&&!(a.key==='city'&&age(p)>=3))continue;
-    let v=({platform:34,captureRig:36,dismiss:50,deterrence:38,harbour:!own.some(u=>u.b==='harbour'||city(u)&&coast(s,u))?34:0,claim:t.type===5?90:discovered(s,p,t)&&!inc.supplyByType[t.resource].sites?31:t.type===4?24:12,farm:inc.food<7?60:5,mine:inc.ind<14?58:18,mill:inc.ind<11?50:14,
+    let v=({platform:34,captureRig:36,dismiss:50,deterrence:38,counterintel:spied?30:spyRivals&&p.gold>150&&s.round%8===0?18:0,harbour:!own.some(u=>u.b==='harbour'||city(u)&&coast(s,u))?34:0,claim:t.type===5?90:discovered(s,p,t)&&!inc.supplyByType[t.resource].sites?31:t.type===4?24:12,farm:inc.food<7?60:5,mine:inc.ind<14?58:18,mill:inc.ind<11?50:14,
      market:inc.gold<(s.round>=17?28:16)||p.ind>4*p.gold+200?39:10,city:inc.cities<3?35:12,university:inc.science<costs[age(p)]*.46&&p.tech.length<tech.length?47:8,
      recruit:t.troops<6&&inc.troops<21?16:0,
      deepmine:inc.ind<24?44:17,observatory:inc.science<costs[age(p)]*.5?40:12,skiresort:inc.gold<60?38:20,
@@ -1991,6 +2058,6 @@ function next(s){
   if(!s.win&&!s.selfplay&&!s.players.some(q=>!q.ai&&!q.out))victory(s,ranking(s)[0],'human elimination');
  }while(!s.win)
 }
-return {startEra,eraStarts,grid,powerNeeds,needsPower,deterred,agentDescription,gov,governmentOptions,adopt,renewablePower,settlementPrice,cultureNames,controls,facilitiesFor,colonyName,portActions,pad,landingSite,flightCost,flightsTo,stock,improvements,culture,body,access,layout,canSettle,polar,worldNames,discovered,resources,sources,supply,industrialResearch,fundResearch,armyTargets,affordsUpkeep,construction,breakPact,inflation,inflate,interior,extraOrder,heights,interiors,cityOptions,cityDense,known,explore,wonders,wonderAction,owns,W,H,claimCost,citySites,sizes,upgrade,limit,force,unit,units,unlocked,agents,mission,eligible,landRoutes,syllabus,unlocks,obligation,dates,techEra,fee,countEra,paces,turns,mapTypes,rename,nameFree,nextCity,routes,nations,traits,colors,ages,costs,tech,land,buildings,project,age,orders,year,adjacent,around,owned,city,coast,choices,create,pact,income,growth,score,ranking,actions,affordable,play,treaty,next,aiTurn,lunar,defense,marchSize,levels,runaway,dangers,nuclear,drivers,launches,strikeTargets,driverTargets,nuclearSplash};
+return {collect,stealable,unrest,capture,watching,spyRoll,startEra,eraStarts,grid,powerNeeds,needsPower,deterred,agentDescription,gov,governmentOptions,adopt,renewablePower,settlementPrice,cultureNames,controls,facilitiesFor,colonyName,portActions,pad,landingSite,flightCost,flightsTo,stock,improvements,culture,body,access,layout,canSettle,polar,worldNames,discovered,resources,sources,supply,industrialResearch,fundResearch,armyTargets,affordsUpkeep,construction,breakPact,inflation,inflate,interior,extraOrder,heights,interiors,cityOptions,cityDense,known,explore,wonders,wonderAction,owns,W,H,claimCost,citySites,sizes,upgrade,limit,force,unit,units,unlocked,agents,mission,eligible,landRoutes,syllabus,unlocks,obligation,dates,techEra,fee,countEra,paces,turns,mapTypes,rename,nameFree,nextCity,routes,nations,traits,colors,ages,costs,tech,land,buildings,project,age,orders,year,adjacent,around,owned,city,coast,choices,create,pact,income,growth,score,ranking,actions,affordable,play,treaty,next,aiTurn,lunar,defense,marchSize,levels,runaway,dangers,nuclear,drivers,launches,strikeTargets,driverTargets,nuclearSplash};
 })();
 if(typeof module!=='undefined')module.exports=Game;

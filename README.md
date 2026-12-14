@@ -142,6 +142,22 @@ Use the lightning bolt on the map to locate charted energy resources. Each resou
 
 Power goes first to cities, 1 each; with Steam engines each powered city adds 2 industry per round. Spare power then runs missile and weapon silos (4 each), universities from the Modern era, deep mines and observatories (1 each), in that order. Unpowered buildings produce nothing, an unpowered missile silo gives no deterrence, an unpowered weapon silo cannot launch, and industrial research needs at least 1 power per city. Grid storage doubles wind and hydro output. Upgrade an existing plant to a later type at half its normal cost. From 2030, heat costs 4 food if nuclear and clean power total less than 8, plus 2 food per active coal plant and 1 per active oil plant. Adaptive cities prevent those losses.
 
+## Agents and spies
+
+Open **Assets** to send an agent to a foreign city. One agent can occupy a city, and missions last four income rounds. The host can remove an agent with one order. Covert networks unlock five spy operations:
+
+* **Sabotage** cuts the host's industry by 8 per round.
+* **Embezzle** moves 7 gold per round from the host's treasury to yours.
+* **Steal technology** copies one technology the host knows and you lack, from your era or earlier, at the next income round, then ends.
+* **Open the gates** strips the city of its own +4 defence, its walls and its city defences while the spies stay. Castles and terrain still count.
+* **Incite unrest** costs the host 1 order each turn (it always keeps at least 1) and 3 food per round.
+
+Spies cannot target trade partners, nations with Adaptive cities, or governments immune to sabotage.
+
+Spy missions can fail. Spies are caught 20% of the time on arrival, which wastes the cost, and 10% at each of the host's income rounds while in place. From the Modern era, order **Counter-intelligence** at your capital, or at any city hosting spies, for 30 gold and 12 industry. For four income rounds it raises those chances to 50% and 35%. Capture rolls are seeded, so network games and reloaded saves agree.
+
+Computer rivals open the gates of the city they plan to attack and steal technology on a regular cycle. They run counter-intelligence when spies are at work in their cities.
+
 ## Wonder races
 
 Open **Wonders** to view all eight projects and compare progress. Each national era unlocks one new wonder. You may fund one stage per round across all projects. Each stage costs one order plus gold and industry. Progress persists if you pause. The first nation to finish at the end of a round wins. Ties favour the earlier start and then rotating seat priority. Other builders get half their spending back. Capturing a capital transfers its completed wonders.

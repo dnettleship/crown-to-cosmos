@@ -456,7 +456,7 @@ const Pieces=(()=>{
  const uniforms=['Western','Eastern','Asian','Islamic'];
  const culture=Game.culture;
  function picture(u,p){
-  const era=u.eraIndex??0,army=u.key==='recruit',fleet=!!u.ship,spy=u.key==='radical';
+  const era=u.eraIndex??0,army=u.key==='recruit',fleet=!!u.ship,spy=!!u.spy;
   // Culture is the column. Era is the row, with the first four eras on one sheet and the later four on the next.
   const sheet=army?(era<4?2:3):fleet?(era<4?11:12):spy?(era<4?19:20):+!!u.old;
   const art=army||fleet||spy?4*(era%4)+culture(p):u.art;
