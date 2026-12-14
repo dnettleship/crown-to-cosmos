@@ -654,6 +654,46 @@ function create(players,seed=Math.floor(Math.random()*1e8),mapType=0,pace=15,lev
  }
  return upgrade(s);
 }
+// A campaign can open in a later era. The calendar jumps to that era's date and each nation
+// gets every earlier discovery, a larger treasury and a settled heartland of towns and works.
+const eraStarts=[
+ {gold:32,ind:20,ring:1,towns:0,pop:3},{gold:60,ind:45,ring:2,towns:1,pop:6},
+ {gold:100,ind:80,ring:2,towns:2,pop:10},{gold:150,ind:130,ring:2,towns:2,pop:15},
+ {gold:220,ind:200,ring:2,towns:3,pop:21},{gold:290,ind:240,ring:3,towns:3,pop:28},
+ {gold:360,ind:280,ring:3,towns:4,pop:36}
+];
+function startEra(s,j){
+ j=Math.max(0,Math.min(eraStarts.length-1,j|0));
+ if(!j)return s;
+ const plan=eraStarts[j],work={1:'farm',2:'mill',3:'mine'};
+ s.round=j*s.pace+1;s.startEra=j;
+ // Claim outward ring by ring, taking turns so neighbours share the land between them.
+ for(let r=1;r<plan.ring;r++)for(const p of s.players){
+  for(const t of owned(s,p).filter(t=>!t.world))for(const u of around(s,t.i))if(u.owner===-1&&u.type&&u.type!==5&&!u.tribe&&!u.region&&!u.world)u.owner=p.id
+ }
+ for(const p of s.players){
+  Object.assign(p,{tech:syllabus.slice(0,j).flat(),era:j,gold:plan.gold,ind:plan.ind});
+  const capital=s.map[p.capital],cities=[capital];
+  for(let k=0;k<plan.towns;k++){
+   const sites=owned(s,p).filter(t=>canSettle(t)&&!t.b&&!city(t)&&!around(s,t.i).some(city))
+    .sort((a,b)=>around(s,b.i).filter(u=>u.owner===p.id).length-around(s,a.i).filter(u=>u.owner===p.id).length||a.i-b.i);
+   if(!sites.length)break;
+   const t=sites[0];
+   Object.assign(t,{b:'city',troops:2,name:nextCity(s,p,t)});cities.push(t)
+  }
+  // Spread the population, capital first, and put the open land to work.
+  const extra=Math.floor(plan.pop/4);
+  for(const t of cities)t.pop=1;
+  capital.pop+=extra;
+  for(let n=cities.length+extra;n<plan.pop;n++)cities[n%cities.length].pop++;
+  p.pop=cities.reduce((n,t)=>n+t.pop,0);
+  capital.troops=3+j;
+  for(const t of owned(s,p))if(!t.b&&work[t.type])t.b=work[t.type];
+  p.left=orders(p,s)+(p.ai?levels[s.level??1].extra:0);
+ }
+ note(s,'The campaign opens in '+year(s.round,s.pace)+' AD, in the '+ages[j]+' era.');
+ return s
+}
 // Older saves only recorded destroyed sites in the journal. Read the newest
 // report per tile and leave ambiguous or missing entries as bare terrain.
 function recoverRuins(s){
@@ -1951,6 +1991,6 @@ function next(s){
   if(!s.win&&!s.selfplay&&!s.players.some(q=>!q.ai&&!q.out))victory(s,ranking(s)[0],'human elimination');
  }while(!s.win)
 }
-return {grid,powerNeeds,needsPower,deterred,agentDescription,gov,governmentOptions,adopt,renewablePower,settlementPrice,cultureNames,controls,facilitiesFor,colonyName,portActions,pad,landingSite,flightCost,flightsTo,stock,improvements,culture,body,access,layout,canSettle,polar,worldNames,discovered,resources,sources,supply,industrialResearch,fundResearch,armyTargets,affordsUpkeep,construction,breakPact,inflation,inflate,interior,extraOrder,heights,interiors,cityOptions,cityDense,known,explore,wonders,wonderAction,owns,W,H,claimCost,citySites,sizes,upgrade,limit,force,unit,units,unlocked,agents,mission,eligible,landRoutes,syllabus,unlocks,obligation,dates,techEra,fee,countEra,paces,turns,mapTypes,rename,nameFree,nextCity,routes,nations,traits,colors,ages,costs,tech,land,buildings,project,age,orders,year,adjacent,around,owned,city,coast,choices,create,pact,income,growth,score,ranking,actions,affordable,play,treaty,next,aiTurn,lunar,defense,marchSize,levels,runaway,dangers,nuclear,drivers,launches,strikeTargets,driverTargets,nuclearSplash};
+return {startEra,eraStarts,grid,powerNeeds,needsPower,deterred,agentDescription,gov,governmentOptions,adopt,renewablePower,settlementPrice,cultureNames,controls,facilitiesFor,colonyName,portActions,pad,landingSite,flightCost,flightsTo,stock,improvements,culture,body,access,layout,canSettle,polar,worldNames,discovered,resources,sources,supply,industrialResearch,fundResearch,armyTargets,affordsUpkeep,construction,breakPact,inflation,inflate,interior,extraOrder,heights,interiors,cityOptions,cityDense,known,explore,wonders,wonderAction,owns,W,H,claimCost,citySites,sizes,upgrade,limit,force,unit,units,unlocked,agents,mission,eligible,landRoutes,syllabus,unlocks,obligation,dates,techEra,fee,countEra,paces,turns,mapTypes,rename,nameFree,nextCity,routes,nations,traits,colors,ages,costs,tech,land,buildings,project,age,orders,year,adjacent,around,owned,city,coast,choices,create,pact,income,growth,score,ranking,actions,affordable,play,treaty,next,aiTurn,lunar,defense,marchSize,levels,runaway,dangers,nuclear,drivers,launches,strikeTargets,driverTargets,nuclearSplash};
 })();
 if(typeof module!=='undefined')module.exports=Game;

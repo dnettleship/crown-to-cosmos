@@ -24,7 +24,7 @@ const hosts=['localhost','127.0.0.1',...(lan?local:[])].map(h=>h+':'+port);
 //  return b.length>0&&a.length===b.length&&timingSafeEqual(a,b)
 // };
 const check=b=>{if(!b)throw Error('Invalid request')};
-function create({players:roster,mapType=0,pace=15,level=1,scenario,seat=0}){
+function create({players:roster,mapType=0,pace=15,level=1,era=0,scenario,seat=0}){
  check(G.paces.includes(pace));
  check(Number.isInteger(level)&&G.levels[level]);
  check(rooms.size<100);
@@ -33,6 +33,7 @@ function create({players:roster,mapType=0,pace=15,level=1,scenario,seat=0}){
   return openRoom(Expanse.create(undefined,pace,level,seat))
  }
  check(Number.isInteger(mapType)&&G.mapTypes[mapType]);
+ check(Number.isInteger(era)&&G.eraStarts[era]);
  check(Array.isArray(roster)&&[2,3,4].includes(roster.length));
  const humans=roster.filter(p=>!p.ai).length;check(humans>=2&&roster.every((p,i)=>!!p.ai===(i>=humans)));
  const names=new Set(),colors=new Set(),caps=new Set();
@@ -42,7 +43,7 @@ function create({players:roster,mapType=0,pace=15,level=1,scenario,seat=0}){
   check(!caps.has(p.cap.toLowerCase()));caps.add(p.cap.toLowerCase());names.add(p.name.toLowerCase());colors.add(p.color);
   return {name:p.name,cap:p.cap,trait:p.trait,culture:Number.isInteger(p.culture)&&p.culture>=0&&p.culture<4?p.culture:undefined,color:p.color,ai:id>=humans};
  });
- return openRoom(G.create(players,undefined,mapType,pace,level))
+ return openRoom(G.startEra(G.create(players,undefined,mapType,pace,level),era))
 }
 function openRoom(s){
  const id=key(),seats=s.players.filter(p=>!p.ai).map(()=>key());

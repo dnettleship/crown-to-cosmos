@@ -256,4 +256,25 @@ function advance(s,p,era){
  assert.equal(q.left,G.orders(q,s));assert.equal(gov.family(q),'autocracy');
  assert.throws(()=>plan(1,'democracy'))
 }
-console.log('Passed all 54 government paths, inherited bonuses, trade, saves, 1940 and 2030 starts and simultaneous choices.');
+{
+ // A custom campaign can open in a later era. Every nation gets the date, the discoveries
+ // and a settled heartland whose city populations add up to its own.
+ const custom=[0,1,2,3].map(id=>({name:'Seat '+id,cap:'Town '+id,trait:id,culture:id,color:id,ai:id>0}));
+ for(const mapType of [0,1,2,3])for(let era=1;era<G.eraStarts.length;era++){
+  const s=G.startEra(G.create(custom,500+era,mapType,15,1),era),plan=G.eraStarts[era];
+  assert.equal(s.round,1+15*era);assert.equal(G.year(s.round,15),G.dates[era]);
+  for(const p of s.players){
+   assert.equal(G.age(p),era);assert.equal(p.tech.length,G.syllabus.slice(0,era).flat().length);
+   const cities=G.owned(s,p).filter(G.city);
+   assert(cities.length>1);assert.equal(p.pop,plan.pop);
+   assert.equal(cities.reduce((n,t)=>n+t.pop,0),p.pop);
+   assert(cities.every(t=>!G.around(s,t.i).some(u=>u!==t&&G.city(u))));
+   assert.equal(p.left,G.orders(p,s)+(p.ai?1:0)*G.levels[1].extra)
+  }
+  assert.deepEqual(JSON.stringify(G.startEra(G.create(custom,500+era,mapType,15,1),era)),JSON.stringify(s))
+ }
+ const plain=G.create(custom,77);assert.equal(JSON.stringify(G.startEra(G.create(custom,77),0)),JSON.stringify(plain));
+ const room=api({cmd:'create',players:custom.map((p,id)=>({...p,ai:id>1})),era:4});
+ assert(room.id);assert.throws(()=>api({cmd:'create',players:custom.map((p,id)=>({...p,ai:id>1})),era:9}))
+}
+console.log('Passed all 54 government paths, inherited bonuses, trade, saves, 1940 and 2030 starts, custom era starts and simultaneous choices.');

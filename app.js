@@ -83,7 +83,7 @@ function home(){
  closeBox();$('toast').className='';$('toast').textContent='';s=null;document.body.className=settings.motion?'':'still';
  const resume=storage.read('auto')?.players;
  app.innerHTML=`<div class="menubox">${crest}<h1 class="logo" aria-label="Crown to Cosmos"><span>Crown</span><div class="to"><i></i><b>TO</b><i></i></div><span class="cosmos">Cosmos</span></h1>
- <nav class="menu">${[[resume?'resume':'new',resume?'next':'flag',resume?'Continue':'New Game'],resume?['new','flag','New Game']:null,['load','load','Load Game'],['help','book','Game Guide'],['settings','gear','Settings']].filter(Boolean).map(([cmd,k,t],i)=>btn(cmd,icon(k)+t,'menu-button'+(!i?' primary':''))).join('')}</nav></div>
+ <nav class="menu">${[[resume?'resume':'new',resume?'next':'flag',resume?'Continue':'New Game'],resume?['new','flag','New Game']:null,['scenarios','assembly','Scenarios'],['load','load','Load Game'],['help','book','Game Guide'],['settings','gear','Settings']].filter(Boolean).map(([cmd,k,t],i)=>btn(cmd,icon(k)+t,'menu-button'+(!i?' primary':''))).join('')}</nav></div>
  <div class="utilities">${ib('sound',settings.sound?'sound':'mute','Toggle sound')}${ib('fullscreen','expand','Toggle fullscreen')}</div>`;
 }
 function settingsBox(){
@@ -105,13 +105,13 @@ function help(){
  page('Start here','Terra Incognita and fog of war','Every nation keeps a separate chart. Territory reveals adjacent hexes. Armies and cities see two hexes away. Fleets see three. Surveying adds one to all these ranges. Move in stages to explore. Charted tiles stay visible, even after you leave. Simultaneous games reveal new tiles when orders resolve.\nThe parchment changes to a maritime chart, a Renaissance atlas, a Victorian survey and then a modern grid. When your nation enters the Digital era, satellites reveal all of Earth. Energy deposits still require their own discoveries.','zoom 0','View chart');
  page('Start here','Improving a city','Select your capital or another city and open City buildings. A Granary, Library and Guildhall come early. Later eras add an Exchange, Hospital, Transit station, Academy, Archive, Climate garden and Orbital spire. City walls add 4 defence, and from the Modern era city defences add 6 more. Each costs one order and adds 4 legacy. The income buildings pay each round. The walls do not.\nCities keep their own population. The capital starts with 3 people and a new city starts with 1. When the nation grows, the new people settle in the smallest city. A granary, hospital or climate garden draws them to that city. The city picture stays the one for your era, and skyline cities do not grow on the map. Captured cities keep their people and buildings.','capital','Find your capital');
  page('Start here','Controls and saved games','Drag the map to pan. Use the wheel or + and − to zoom. The globe shows the current map. The target centres your capital. From the Renaissance, use Earth to jump between regions. The Moon, Mars, the Asteroid Belt and Flights appear in later eras. See Worlds for the unlocks. Escape closes a window or cancels movement.\nSolo and hotseat games autosave in this browser. Open the menu to save a slot or download a file. Load Game can import that file in another browser. Network rooms last only while the host server runs.');
- page('Nation','Choosing nations and opponents','Pick 2 to 4 total nations, then choose how many are human. The map expands with the roster. Real Nations uses presets on a generated world. Custom Nations pre-fills each nation and capital name from its culture, and its new cities take names from that culture too. You can edit all names, capitals, traditions and uniform styles. Changing the culture refreshes any name you have not typed over. Reroll only changes that AI rival. Select a shield to cycle its colour.');
+ page('Nation','Choosing nations and opponents','Pick 2 to 4 total nations, then choose how many are human. The map expands with the roster. Real Nations uses presets on a generated world. Custom Nations pre-fills each nation and capital name from its culture, and its new cities take names from that culture too. You can edit all names, capitals, traditions and uniform styles. Changing the culture refreshes any name you have not typed over. Reroll only changes that AI rival. Select a shield to cycle its colour.\nStarting era opens the campaign in any era from Early Medieval to Resilience, on that era\'s date with fewer rounds left. Every nation starts with all earlier discoveries, a larger treasury, extra cities and people, a wider border and farms, sawmills and mines on its open land. The premade 1940, 2030 and 2075 campaigns are under Scenarios on the main menu.');
  page('Nation','Economy and orders','Gold and industry pay for construction and reinforcement. Each round starts with 3 orders. You gain 1 more at 10 and 20 population, 1 on entering the Renaissance, Modern and Resilience eras, and 1 each from State institutions, AI assistants and The Hall of Small Voices. You can also buy up to 3 extra orders each round with gold and industry. Each costs more than the last, and all three cost more in later eras. Every 3 combined points of army and fleet strength cost 1 gold in upkeep. From the Modern era, each point of strength also costs 1 industry per round. Trade pacts earn gold. Each round collects income after every player has acted.','economy','National accounts');
  page('Nation','Land, ruins and overseas claims','Claim an adjacent land tile for 8 gold, or 5 with Surveying. Claim ruins for a one-time return of 12 gold and 6 science. Sea stays unclaimed, even when you build an oil platform. Mountains open in the Industrial era. Shipbuilding and a port let you charter a charted unclaimed coast for 28 gold. A visiting army lets you claim its tile for 4 gold, or 3 with Surveying, even if it is isolated.');
  page('Nation','Mountains','Mountains are impassable until your nation reaches the Industrial era. Then you can claim a mountain bordering your land for 12 gold, or 9 with Surveying. Mountains hold only mountain buildings, never cities, farms or market towns:\n'+Object.keys(G.heights).map(k=>G.buildings[k][0]+' · '+(k in G.obligation?G.tech[G.obligation[k]][0]:G.ages[G.heights[k]]+' era')+' · '+G.buildings[k][3]).join('\n')+'\nThe Missile silo replaces Nuclear deterrence at the capital, and a nation may have only one. Armies cannot enter unclaimed mountains or march through any mountain. A held mountain can be garrisoned, or attacked from a bordering tile, and defends with +3. Capturing a silo transfers its deterrence. Computer rivals claim, build on and attack mountains too.','findclaim','Find claimable land');
- page('Start here','Age of Ideologies · 1940','Choose New Game → Modern · 1940. Select one of four nations; the other three become AI rivals. Reroll nations to try another draw. Each nation controls five cities, a fleet and one earlier wonder, and the Old World is fully divided between the four. Both poles and most of the New World are charted; a few New World interiors remain terra incognita. Resources still need the relevant research. Choose your government, start a Modern discovery and open Nations to find a trade partner.');
- page('Start here','Age of Spaceflight · 2030','Choose New Game → Space · 2030. Select one of four nations. Compare its Digital government, tradition and wonder, or reroll the entire world. The other three become AI rivals. Every land tile belongs to a nation, including both poles and the New World.\n\nChoose your Resilience government, then build one lunar stage per round. After the third stage, open Flights and send a crew from the capital. Check Assets → Lunar programme to compare landing dates. The earliest settlements share first place if they arrive together. The campaign continues to 2150.');
- page('Start here','The Expanse · 2075','Choose New Game → The Expanse. Pick Earth (Western) to govern Earth and the Moon or Mars (Eastern) to govern Mars and the Asteroid Belt. Play hotseat, host a simultaneous game or face one AI rival. Choose your Solar government on your first turn.\n\nAll four worlds are charted and claimed. Use Flights to move between your launchers. In this scenario you can also settle empty land on a rival world, including Earth. Choose suitable terrain at least two hexes from a city. A building or troops will block the landing, even if the ship has already left. The crew then lands on a free site next to it if there is one, or returns home. There are no trade pacts in The Expanse. Lead on legacy in 2150 or take the rival capital to win.');
+ page('Start here','Age of Ideologies · 1940','Choose Scenarios → Modern · 1940. Select one of four nations; the other three become AI rivals. Reroll nations to try another draw. Each nation controls five cities, a fleet and one earlier wonder, and the Old World is fully divided between the four. Both poles and most of the New World are charted; a few New World interiors remain terra incognita. Resources still need the relevant research. Choose your government, start a Modern discovery and open Nations to find a trade partner.');
+ page('Start here','Age of Spaceflight · 2030','Choose Scenarios → Space · 2030. Select one of four nations. Compare its Digital government, tradition and wonder, or reroll the entire world. The other three become AI rivals. Every land tile belongs to a nation, including both poles and the New World.\n\nChoose your Resilience government, then build one lunar stage per round. After the third stage, open Flights and send a crew from the capital. Check Assets → Lunar programme to compare landing dates. The earliest settlements share first place if they arrive together. The campaign continues to 2150.');
+ page('Start here','The Expanse · 2075','Choose Scenarios → The Expanse. Pick Earth (Western) to govern Earth and the Moon or Mars (Eastern) to govern Mars and the Asteroid Belt. Play hotseat, host a simultaneous game or face one AI rival. Choose your Solar government on your first turn.\n\nAll four worlds are charted and claimed. Use Flights to move between your launchers. In this scenario you can also settle empty land on a rival world, including Earth. Choose suitable terrain at least two hexes from a city. A building or troops will block the landing, even if the ship has already left. The crew then lands on a free site next to it if there is one, or returns home. There are no trade pacts in The Expanse. Lead on legacy in 2150 or take the rival capital to win.');
  page('Nation','Government and ideology','Choose a founding government when you reach Modern. Each era gives one permanent decision at no cost. Democracy favours commerce and science, Communism favours industry and food, and Autocracy grants an order and cheaper upkeep.\n\nIn Digital, develop your tradition or adopt its form of Technocracy. In Resilience you can also adopt Ecologism. In Solar, choose one of two final paths. All previous bonuses remain active. Your latest family determines trade affinity. Government never awards legacy or changes the conditions for victory.\n\nOpen your government above Research to review bonuses. Select a government in Nations for its history.',G.age(p)>=4?'government':null,'Government');
  for(const [key,f] of Object.entries(G.gov.families)){
   const policies=Object.values(G.gov.entries).filter(a=>a.family===key);
@@ -238,8 +238,8 @@ function fantasy(existing,id,culture=Math.floor(Math.random()*4)){
  const pick=a=>a[Math.floor(Math.random()*a.length)];
  return {id,color:id,trait:Math.floor(Math.random()*4),culture,name:pick(free(pool.nations,'name')),cap:pick(free(pool.capitals,'cap'))}
 }
-function newGame(){
- draft={mode:0,count:1,total:2,online:false,pace:15,level:1,real:[0,2,3,1].map(real),custom:[{name:'Aurelia',cap:'Oris',id:0,color:0,culture:0,trait:0}],mapType:0,edited:{}};
+function newGame(mode=1){
+ draft={mode,era:0,count:1,total:2,online:false,pace:15,level:1,real:[0,2,3,1].map(real),custom:[{name:'Aurelia',cap:'Oris',id:0,color:0,culture:0,trait:0}],mapType:0,edited:{}};
  // Seat 1 is Western; the other three seats take the remaining cultures in a random order.
  const rest=[1,2,3].sort(()=>Math.random()-.5);
  for(let i=1;i<4;i++)draft.custom.push(fantasy(draft.custom,i,rest[i-1]));
@@ -248,16 +248,18 @@ function newGame(){
 function roster(){
  return (draft.mode?draft.custom:draft.real).slice(0,draft.total).map((p,id)=>({...p,ai:id>=draft.count}))
 }
+// New Game offers the open campaigns. The premade scenarios have their own menu.
 function campaignModes(){
- return '<div class="seg campaign-modes">'+['Real Nations','Custom Nations','Modern · 1940','Space · 2030','The Expanse'].map((name,i)=>
-  btn('mode '+i,icon(['world','flag','assembly','rocket','moon'][i])+name,draft.mode===i?'chosen':'')).join('')+'</div>'
+ const modes=draft.mode<2?[0,1]:[2,3,4];
+ return '<div class="seg campaign-modes">'+modes.map(i=>
+  btn('mode '+i,icon(['world','flag','assembly','rocket','moon'][i])+['Real Nations','Custom Nations','Modern · 1940','Space · 2030','The Expanse'][i],draft.mode===i?'chosen':'')).join('')+'</div>'
 }
 function scenarioScreen(game,spec){
  const d=draft,p=game.players[0];
  const scroll=tab===spec.tab?modal.scrollTop:0;
  const cards=spec.pick?[...game.players].sort((a,b)=>a.slot-b.slot):game.players;
  const difficulty=`<div><small>AI difficulty</small><div class="seg">${G.levels.map((l,i)=>btn('level '+i,l.name,d.level===i?'chosen':'')).join('')}</div></div>`;
- box('New Game',campaignModes()+`
+ box('Scenarios',campaignModes()+`
  <div class="modern-scene"><img src="assets/chronicle-${spec.chronicle}-${p.culture}.jpg" alt=""><div><div class="kicker">${spec.kicker}</div><h2>${spec.title}</h2>
  <p>${spec.lead}</p></div></div>
  ${spec.controls||`<div class="row between"><b>${spec.pick?'Choose your nation · Three AI rivals':'Continents · One player and three AI rivals'}</b>${btn('randomize','Reroll nations','plain gold')}</div>`}
@@ -330,19 +332,20 @@ function setup(){
  box('New Game',`${campaignModes()}
  <div class="setupControls"><div><small>Total nations</small><div class="seg">${[2,3,4].map(i=>choice('total',i,i)).join('')}</div></div>
  <div><small>Human players · ${ai} AI</small><div class="seg">${ps.map((_,i)=>choice('count',i+1,i?i+1:'Solo')).join('')}</div></div>
- <label>Campaign pace<select data-field="pace">${G.paces.map((v,i)=>`<option value="${v}" ${d.pace===v?'selected':''}>${['Quick','Standard','Epic'][i]} · ${G.turns(v)} rounds</option>`).join('')}</select></label></div>
+ <label>Campaign pace<select data-field="pace">${G.paces.map((v,i)=>`<option value="${v}" ${d.pace===v?'selected':''}>${['Quick','Standard','Epic'][i]} · ${G.turns(v)-d.era*v} rounds</option>`).join('')}</select></label>
+ <label>Starting era<select data-field="era">${G.eraStarts.map((_,j)=>`<option value="${j}" ${d.era===j?'selected':''}>${G.ages[j]} · ${G.dates[j]} AD</option>`).join('')}</select></label></div>
  ${d.count>1?`<div class="seg mode">${btn('local','Hotseat · One device',!d.online?'chosen':'')}${btn('online','Simultaneous · Separate devices',d.online?'chosen':'')}</div>`:''}
  ${ps.map((p,i)=>`<div class="player ${d.mode?'custom':''}">${shield(p,i)}<div><b>${p.ai?'AI rival '+(i-d.count+1):'Player '+(i+1)}</b>${p.ai&&d.mode?btn('reroll '+i,'Reroll','plain gold reroll'):''}</div>
  ${d.mode?fields(p,i):`<select aria-label="${p.ai?'AI rival '+(i-d.count+1):'Nation for player '+(i+1)}" data-i="${i}" data-field="n">${options(G.nations,p.n)}</select><div class="benefit">${p.cap}<div class="sub">${G.traits[p.trait][1]}</div></div>`}</div>`).join('')}
  <div class="row maps"><label class="grow">World map · ${G.sizes[d.total].join(' × ')}<select data-field="mapType">${options(G.mapTypes.map(name=>[name]),d.mapType)}</select></label><small class="grow">${['Two landmasses divided by a navigable sea.','Island nations with short sea crossings.','A great lake surrounded by coastal plains.','One connected continent for overland expansion.'][d.mapType]}</small></div>
  ${ai?`<div class="row maps"><div class="grow"><small>AI difficulty</small><div class="seg">${G.levels.map((l,i)=>choice('level',i,l.name)).join('')}</div></div><small class="grow">${G.levels[d.level].desc}</small></div>`:''}
- <div id="error" class="error"></div><div class="foot"><small>800 AD · Early Medieval · ${G.turns(d.pace)} rounds<br>Click a shield to change its colour.</small>${btn('start',(d.online?'Host Game ':'Begin Game ')+icon('next'),'primary')}</div>`,true,'Campaign setup','setup');
+ <div id="error" class="error"></div><div class="foot"><small>${G.dates[d.era]} AD · ${G.ages[d.era]} · ${G.turns(d.pace)-d.era*d.pace} rounds${d.era?'<br>Each nation starts with every earlier discovery, '+(G.eraStarts[d.era].towns+1)+' cities and '+G.eraStarts[d.era].pop+' people.':''}<br>Click a shield to change its colour.</small>${btn('start',(d.online?'Host Game ':'Begin Game ')+icon('next'),'primary')}</div>`,true,'Campaign setup','setup');
  modal.scrollTop=scroll;Pieces.load()
 }
 modal.addEventListener('input',e=>{
  const {field,i}=e.target.dataset;if(!field)return;
  const value=e.target.value;
- if(field==='mapType'||field==='pace'){draft[field]=+value;setup();return}
+ if(field==='mapType'||field==='pace'||field==='era'){draft[field]=+value;setup();return}
  if(field==='n'){
   const all=draft.real,other=all.find(p=>p.n===+value),old=all[i];
   if(other)Object.assign(other,real(old.n,other.id),{color:other.color});
@@ -1100,6 +1103,7 @@ document.addEventListener('click',e=>{
  tone(293.66,.13,.033);soundtrack();
  switch(cmd){
  case 'new':if(room)leaveRoom();newGame();break;
+ case 'scenarios':if(room)leaveRoom();newGame(2);break;
  case 'room':roomBox();break;
  case 'copy':copyLink(n);break;
  case 'rejoin':{
@@ -1151,9 +1155,9 @@ document.addEventListener('click',e=>{
  case 'start':{
   const ps=roster().map(p=>({...p,name:p.name.trim(),cap:p.cap.trim()}));
   if(new Set(ps.map(p=>p.cap.toLowerCase())).size!==ps.length||ps.some(p=>!p.name||!p.cap)||new Set(ps.map(p=>p.name.toLowerCase())).size!==ps.length){$('error').textContent='Give each nation and each capital a unique name.';break}
-  if(draft.online){hostRoom({players:ps,mapType:draft.mapType},b);break}
+  if(draft.online){hostRoom({players:ps,mapType:draft.mapType,era:draft.era},b);break}
   if(storage.read('auto')&&!confirm('Start a new campaign and replace the autosave? Manual saves will stay available.'))break;
-  s=G.create(ps,undefined,draft.mapType,draft.pace,draft.level);begin();break;
+  s=G.startEra(G.create(ps,undefined,draft.mapType,draft.pace,draft.level),draft.era);begin();break;
  }
  case 'resume':try{resume(storage.read('auto'))}catch{notice('Cannot read the autosave. Try a manual save.')}break;
  case 'home':home();break;
