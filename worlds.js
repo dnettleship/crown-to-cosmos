@@ -9,9 +9,12 @@ const Worlds=(()=>{
   'Jungle','Desert','Plains','Pack ice','Polar tundra',
   'Regolith','Basalt mare','Crater rim','Lunar ice',
   'Red plains','Iron mesas','Rift canyon','Martian ice',
-  'Rocky asteroid','Metallic asteroid','Icy asteroid','Carbonaceous asteroid','Open space'];
+  'Rocky asteroid','Metallic asteroid','Icy asteroid','Carbonaceous asteroid','Open space','Open vacuum'];
  const terrainWorld=type=>type<11?'earth':type<15?'moon':type<19?'mars':'belt';
+ // Gaps are off the map. Vacuum is a visible hex that hoppers can cross.
  const gap=t=>t.type===23;
+ const vacuum=t=>t.type===24;
+ const emptySpace=t=>gap(t)||vacuum(t);
  const body=t=>t?.world||'earth';
  const polar=t=>t.type===9||t.type===10;
  const canSettle=t=>[1,2,3,5,6,7,8,11,12,15,19].includes(t.type)&&!t.tribe;
@@ -129,8 +132,7 @@ const Worlds=(()=>{
    add(s,type,random,{world})
   }
  }
- // Each hex is a separate asteroid. Overlapping columns form a continuous
- // arc with a landing site and a source of metal in every column.
+ // The arc includes rocky landing sites, metal deposits and open vacuum.
  function belt(s){
   const random=randomStream(s.seed^0xb317),[w,h]=dimensions(s.w,'belt');
   s.space.belt={start:s.map.length,w,h};
@@ -151,10 +153,10 @@ const Worlds=(()=>{
   openSpace(s,grid,w,h);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)add(s,grid[y][x],random,{world:'belt'})
  }
- // Empty space breaks up the arc: about one rock in six becomes open void. A gap never cuts the Belt
- // in two, and each column keeps two rocks, including a landing site and a metallic asteroid.
+ // Open up a third of the arc while keeping a continuous chain for claims.
+ // Every column keeps a landing site and metal, with ice and carbon along the arc.
  function openSpace(s,grid,w,h){
-  const random=randomStream(s.seed^0xbe17),rock=(x,y)=>grid[y]?.[x]!==undefined&&grid[y][x]!==23;
+  const random=randomStream(s.seed^0xbe17),rock=(x,y)=>grid[y]?.[x]<23;
   const near=(x,y)=>{const d=y%2;return [[x-1,y],[x+1,y],[x-1+d,y-1],[x+d,y-1],[x-1+d,y+1],[x+d,y+1]].filter(([a,b])=>rock(a,b))};
   const cells=[];
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(rock(x,y))cells.push([x,y]);
@@ -163,15 +165,18 @@ const Worlds=(()=>{
    for(let k=0;k<queue.length;k++)for(const c of near(...queue[k]))if(!seen.has(c+'')){seen.add(c+'');queue.push(c)}
    return seen.size===cells.filter(([x,y])=>rock(x,y)).length
   };
-  const column=x=>grid.map(row=>row[x]).filter(t=>t!==23);
-  let left=Math.round(cells.length/6);
+  const remaining=grid.flat().filter(type=>type<23);
+  const counts=remaining.reduce((n,type)=>{n[type]=(n[type]||0)+1;return n},{});
+  let left=Math.round(cells.length/3);
   for(let i=cells.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
-  for(const [x,y] of cells.slice()){
+  for(const [x,y] of cells){
    if(!left)break;
-   const type=grid[y][x],rest=column(x);
-   if(rest.length<=2||(type===19||type===20)&&rest.filter(t=>t===type).length<2)continue;
-   grid[y][x]=23;
-   if(whole())left--;else grid[y][x]=type
+   const type=grid[y][x];
+   if(type===19||type===20){
+    if(!grid.some((row,j)=>j!==y&&row[x]===type))continue
+   }else if(counts[type]<=Math.floor(w/3))continue;
+   grid[y][x]=24;
+   if(whole()){left--;counts[type]--}else grid[y][x]=type
   }
  }
  function expand(s,era){
@@ -185,6 +190,6 @@ const Worlds=(()=>{
   if(s.map.length!==start)for(const q of s.players)if(q.chart)
    q.chart.push(...Array(s.map.length-start).fill(false));
  }
- return {body,names,spaceWorlds,terrain,terrainWorld,gap,polar,canSettle,open,adjacent,expand,layout,height,dimensions};
+ return {body,names,spaceWorlds,terrain,terrainWorld,gap,vacuum,emptySpace,polar,canSettle,open,adjacent,expand,layout,height,dimensions};
 })();
 if(typeof module!=='undefined')module.exports=Worlds;

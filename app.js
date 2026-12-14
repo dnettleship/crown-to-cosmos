@@ -67,18 +67,25 @@ function notice(t){
  let el=$('toast');(modal.open?modal:document.body).append(el);el.textContent=t;el.className='show';clearTimeout(timer);timer=setTimeout(()=>el.className='',2800);
 }
 function closeBox(){
-  const follow=tab==='era';
-  document.body.append($('toast'));modal.close();modal.innerHTML='';tab='';
-  if(follow&&s&&!s.win)turnNotices();
- }
+ document.body.append($('toast'));modal.close();modal.innerHTML='';tab='';
+}
+function dismissBox(){
+ const follow=tab==='era'||tab==='wonder';
+ closeBox();
+ if(!s)return;
+ if(follow){
+  if(s.win||room?.locked)wonderAlert();
+  else turnNotices()
+ }else if(document.body.classList.contains('playing'))blastAlert()
+}
 function box(title,content,wide=false,subtitle='Crown to Cosmos',kind=''){
  document.body.append($('toast'));tab=kind;
  modal.className=(wide?'large':'')+(kind==='era'?' era':'');
  modal.innerHTML=`<section class="panel"><header class="row between"><div><div class="kicker">${subtitle}</div><h2>${title}</h2></div>${ib('close','close','Close')}</header>${content}</section>`;
  if(!modal.open)modal.showModal();modal.scrollTop=0;Pieces.load();
 }
-modal.oncancel=e=>{e.preventDefault();closeBox()};
-modal.onclick=e=>{if(e.target===modal)closeBox()};
+modal.oncancel=e=>{e.preventDefault();dismissBox()};
+modal.onclick=e=>{if(e.target===modal)dismissBox()};
 $('sparks').innerHTML=Array.from({length:50},()=>`<i style="left:${Math.random()*93}%;top:${60+Math.random()*55}%;animation-delay:-${Math.random()*20}s;animation-duration:${7+Math.random()*15}s"></i>`).join('');
 function home(){
  Combat.clear();
@@ -108,8 +115,8 @@ function help(){
  page('Start here','Terra Incognita and fog of war','Every nation keeps a separate chart. Territory reveals adjacent hexes. Armies and cities see two hexes away. Fleets see three. Surveying adds one to all these ranges. Move in stages to explore. Charted tiles stay visible, even after you leave. Simultaneous games reveal new tiles when orders resolve.\nThe parchment changes to a maritime chart, a Renaissance atlas, a Victorian survey and then a modern grid. When your nation enters the Digital era, satellites reveal all of Earth. Energy deposits still require their own discoveries.','zoom 0','View chart');
  page('Start here','Improving a city','Select your capital or another city and open City buildings. A Granary, Library and Guildhall come early. Later eras add an Exchange, Hospital, Transit station, Academy, Archive, Climate garden and Orbital spire. City walls add 4 defence, and from the Modern era city defences add 6 more. Each costs one order and adds 4 legacy. The income buildings pay each round. The walls do not.\nCities keep their own population. The capital starts with 3 people and a new city starts with 1. When the nation grows, the new people settle in the smallest city. A granary, hospital or climate garden draws them to that city. The city picture stays the one for your era, and skyline cities do not grow on the map. Captured cities keep their people and buildings.','capital','Find your capital');
  page('Start here','Controls and saved games','Drag the map to pan. Use the wheel or + and − to zoom. The globe shows the current map. The target centres your capital. From the Renaissance, use Earth to jump between regions. The Moon, Mars, the Asteroid Belt and Flights appear in later eras. See Worlds for the unlocks. Escape closes a window or cancels movement.\nSolo and hotseat games autosave in this browser. Open the menu to save a slot or download a file. Load Game can import that file in another browser. Network rooms last only while the host server runs.');
- page('Nation','Choosing nations and opponents','Pick 2 to 4 total nations, then choose how many are human. The map expands with the roster. Real Nations uses presets on a generated world. Custom Nations pre-fills each nation and capital name from its culture, and its new cities take names from that culture too. You can edit all names, capitals, traditions and uniform styles. Changing the culture refreshes any name you have not typed over. Reroll only changes that AI rival. Select a shield to cycle its colour.\nStarting era opens the campaign in any era from Early Medieval to Resilience, on that era\'s date with fewer rounds left. Every nation starts with all earlier discoveries, a larger treasury, extra cities and people, a wider border and farms, sawmills and mines on its open land. Later starts also chart more of the world, nearest first, with every sea and coast charted by the Modern era and no terra incognita from the Digital era. From the Digital era the whole New World is also divided, and each nation starts with a port city there. The premade 1940, 2030 and 2075 campaigns are under Scenarios on the main menu.');
- page('Nation','Economy and orders','Gold and industry pay for construction and reinforcement. Each round starts with 3 orders. You gain 1 more at 10 and 20 population, 1 on entering the Renaissance, Modern and Resilience eras, and 1 each from State institutions, AI assistants and The Hall of Small Voices. You can also buy up to 3 extra orders each round with gold and industry. Each costs more than the last, and all three cost more in later eras. Every 3 combined points of army and fleet strength cost 1 gold in upkeep. From the Modern era, each point of strength also costs 1 industry per round. Trade pacts earn gold. Each round collects income after every player has acted.','economy','National accounts');
+ page('Nation','Choosing nations and opponents','Pick 2 to 4 total nations, then choose how many are human. The map expands with the roster. Real Nations uses presets on a generated world. Custom Nations pre-fills each nation and capital name from its culture, and its new cities take names from that culture too. You can edit all names, capitals, traditions and uniform styles. Changing the culture refreshes any name you have not typed over. Reroll only changes that AI rival. Select a shield to cycle its colour.\nStarting era opens the campaign in any era from Early Medieval to Resilience, on that era\'s date with fewer rounds left. Every nation starts with all earlier discoveries, a larger treasury, extra cities and people, a wider border and farms, sawmills and mines on its open land. Later starts also chart more of the world, nearest first, with every sea and coast charted by the Modern era and no terra incognita from the Digital era. From the Digital era all land on Earth is also divided, the New World and both poles included, and each nation starts with a port city in the New World. The premade 1940, 2030 and 2075 campaigns are under Scenarios on the main menu.');
+ page('Nation','Economy and orders','Gold and industry pay for construction and reinforcement. Each round starts with 3 orders. You gain 1 more at 10 and 20 population, 1 on entering the Renaissance, Modern and Resilience eras, and 1 each from State institutions, AI assistants and The Continental Air Terminal. You can also buy up to 3 extra orders each round with gold and industry. Each costs more than the last, and all three cost more in later eras. Every 3 combined points of army and fleet strength cost 1 gold in upkeep. From the Modern era, each point of strength also costs 1 industry per round. Trade pacts earn gold. Each round collects income after every player has acted.','economy','National accounts');
  page('Nation','Land, ruins and overseas claims','Claim an adjacent land tile for 8 gold, or 5 with Surveying. Claim ruins for a one-time return of 12 gold and 6 science. Sea stays unclaimed, even when you build an oil platform. Mountains open in the Industrial era. Shipbuilding and a port let you charter a charted unclaimed coast for 28 gold. A visiting army lets you claim its tile for 4 gold, or 3 with Surveying, even if it is isolated.');
  page('Nation','Mountains','Mountains are impassable until your nation reaches the Industrial era. Then you can claim a mountain bordering your land for 12 gold, or 9 with Surveying. Mountains hold only mountain buildings, never cities, farms or market towns:\n'+Object.keys(G.heights).map(k=>G.buildings[k][0]+' · '+(k in G.obligation?G.tech[G.obligation[k]][0]:G.ages[G.heights[k]]+' era')+' · '+G.buildings[k][3]).join('\n')+'\nThe Missile silo replaces Nuclear deterrence at the capital, and a nation may have only one. Armies cannot enter unclaimed mountains or march through any mountain. A held mountain can be garrisoned, or attacked from a bordering tile, and defends with +3. Capturing a silo transfers its deterrence. Computer rivals claim, build on and attack mountains too.','findclaim','Find claimable land');
  page('Start here','Age of Ideologies · 1940','Choose Scenarios → Modern · 1940. Select one of four nations; the other three become AI rivals. Reroll nations to try another draw. Each nation controls five cities, a fleet and one earlier wonder, and the Old World is fully divided between the four. Both poles and most of the New World are charted; a few New World interiors remain terra incognita. Resources still need the relevant research. Choose your government, start a Modern discovery and open Nations to find a trade partner.');
@@ -145,7 +152,7 @@ function help(){
  const colonies={
   moon:['Moon habitats','Finish the lunar programme in Resilience or later. Settle on regolith or basalt mare. A basalt quarry can supply local industry, while ice works provide food. Research Lunar materials to reduce the industry cost of settling another habitat from 40 to 26.'],
   mars:['Mars domes','Mars opens in the Solar era. Settle on red plains. Claim iron mesas for mines, rift canyons for observatories and Martian ice for glacier works.'],
-  belt:['Asteroid Belt outposts','The belt opens in the Solar era. Fly from Earth or the Moon in three rounds, or launch from Mars in one. Land on a grey rocky asteroid. Look for gold-coloured metallic neighbours for nickel-iron mines, blue ice for gardens and purple carbonaceous asteroids for research.\n\nHoppers move along the chain of asteroids. Claim adjacent sites and build a rock crusher on spare rocky asteroids. All outposts share Belt industry. Ship surplus industry back from any outpost.']
+  belt:['Asteroid Belt outposts','The belt opens in the Solar era. Fly from Earth or the Moon in three rounds, or launch from Mars in one. Land on a grey rocky asteroid. Look for gold-coloured metallic neighbours for nickel-iron mines, blue ice for gardens and purple carbonaceous asteroids for research.\n\nA blue star marks open vacuum. Hoppers can cross these hexes as part of a four-hex move and must stop on an asteroid. You cannot claim, settle or mine vacuum. The space beyond the marked hexes is off the map.\n\nClaim adjacent asteroids and build a rock crusher on spare rocky asteroids. All outposts share Belt industry. Ship surplus industry back from any outpost.']
  };
  for(const world of Worlds.spaceWorlds){
   const [title,details]=colonies[world],canVisit=live&&mapped(world);
@@ -154,7 +161,7 @@ function help(){
   const gallery='<div class="uniform-gallery">'+[{key:world,label:G.colonyName({world})},...facilities].map(a=>'<div>'+Pieces.building(a.key,p,82)+'<small>'+a.label+'</small></div>').join('')+'</div>';
   page('Worlds',title,details+'\n\nAfter your first landing, use Settle on suitable claimed land at least two hexes from another city. The base cost is 40 gold, 40 local industry and one order.\n\nOpen City buildings to add these modules. Each takes one order, earns 4 legacy and provides its bonus every round.\n'+modules,canVisit?'visit '+world:flightAction,canVisit?'View '+G.worldNames[world]:'Open Flights',gallery);
  }
- page('Military','Army','Reinforce at any Earth city. '+bill(army)+' adds '+army.qty+' strength. Upkeep is 1 gold per 3 strength, plus 1 industry per strength from the Modern era. A march moves up to 5 strength, or 8 with Railways. Marching onto a friendly army merges the stacks, and Merge whole army moves an entire stack into an adjacent friendly army. Armies cannot build or settle. Attack and defence each increase by 1 per national era. Horse breeding and Field logistics increase movement. Autonomous flight permits travel over water and mountains. Armies can garrison held mountains and attack enemy mountains from a bordering tile, but cannot cross mountains on foot.','focus','Centre capital',Pieces.badge(army,p,74));
+ page('Military','Army','Reinforce at any Earth city. '+bill(army)+' adds '+army.qty+' strength. Upkeep is 1 gold per 3 strength, plus 1 industry per strength from the Modern era. A nation down to its last one or two cities can reinforce only while its income still pays the new upkeep: gold income must stay at 0 or more, and from the Modern era industry income too. A march moves up to 5 strength, or 8 with Railways. Marching onto a friendly army merges the stacks, and Merge whole army moves an entire stack into an adjacent friendly army. Armies cannot build or settle. Attack and defence each increase by 1 per national era. Horse breeding and Field logistics increase movement. Autonomous flight permits travel over water and mountains. Armies can garrison held mountains and attack enemy mountains from a bordering tile, but cannot cross mountains on foot.','focus','Centre capital',Pieces.badge(army,p,74));
  page('Military','Fleet','Requires Shipbuilding. '+bill(fleet)+'. Begins with 4 strength and moves up to 3 sea tiles. Ocean trade, Steam engines and Autonomous logistics extend range. Sail onto an enemy fleet to fight, or onto your own fleet to merge the two. The fleet that loses a sea battle sinks and the winner always keeps at least 1 strength. Each point of ship carries one point of army. Ships never go ashore, but they can attack an adjacent coastal city or army with naval attack. A captured city is garrisoned by the troops aboard. A destroyed army leaves its land with its owner. A failed attack from the sea sinks the fleet and everyone aboard. Fleets modernise with their nation. The hull follows that nation’s culture and era, and national colours tint the paint.','ships','Open Shipyard',Pieces.badge(fleet,p,74));
  page('Military','How to build ships','1. Research Shipbuilding in the Early Medieval era.\n2. Select owned land next to water and build a Port town for 10 gold and 7 industry. A coastal city already counts as a port.\n3. Open Ships. Choose Build fleet, then click a highlighted water tile. A fleet costs '+bill(fleet)+'.\n4. Select it and choose Sail fleet. Click dashed sea to sail.\n5. To carry troops, select an army next to the fleet, choose March army and click the fleet to embark: one point of army per point of ship. Sail, then select an adjacent shore and choose Land troops. The fleet stays at sea.','ships','Open Shipyard',Pieces.badge(fleet,p,74));
  for(const u of G.units.filter(u=>u.store)){
@@ -182,8 +189,8 @@ function help(){
   '<div class="uniform-gallery"><div>'+Pieces.building('weaponsilo',p,120)+'<small>Weapon silo</small></div><div>'+Pieces.badge(G.unit('sub'),p,110)+'<small>Nuclear submarine</small></div><div><canvas class="piece" width="240" height="240" style="width:120px;height:120px" data-fallout="land"></canvas><small>Radioactive wasteland</small></div><div><canvas class="piece" width="240" height="240" style="width:120px;height:120px" data-fallout="sea"></canvas><small>Irradiated sea</small></div></div><figure class="blast-plate">'+blastArt(false)+'</figure>');
  page('Military','Mass driver satellites','Nuclear weapons are not used on the Moon, Mars or the Asteroid Belt. The same discovery lets a colony assemble mass driver satellites for that world. Each satellite costs 46 gold and 58 industry from that world, and a world can hold four.\n\nSelect one of your colonies there and launch. The strike destroys the city, army or building on one tile. The ground is not irradiated, so it can be settled and built on again. Because the satellites are cheaper than warheads and are not limited by uranium, a war in space can destroy more.\n\nA satellite orbits only its own world. It cannot strike Earth, and an Earth warhead cannot strike the Moon, Mars or the Belt. Trade partners on that world cannot be targeted until the pact ends.','assets','View assets',
   '<div class="uniform-gallery solo"><div><canvas class="piece" width="240" height="240" style="width:140px;height:140px" data-satellite="1"></canvas><small>Mass driver satellite</small></div></div><figure class="blast-plate">'+driverArt()+'</figure>');
- page('Wonders','How to win a race','Each era opens one original world wonder. Fund one stage of a single wonder per round. Pausing keeps all progress. The first builder to finish at round end wins. A tie goes to the earliest start, then seat priority rotating from player 1 in round 1. Losing builders recover half of each resource spent, rounded down. Conquering a capital transfers completed wonders.','wonders','Open wonders');
- for(const [j,w] of G.wonders.entries())page('Wonders',w.name,G.ages[j]+' · '+w.story+'\n'+w.effect+'\n'+w.steps+' rounds minimum. Each stage costs '+bill(w)+'.','wonders '+j,'View race','<img class="wonder-plate" src="assets/wonder-'+j+'.jpg" alt="">');
+ page('Wonders','How to win a race','Each era has one world wonder. Every nation must complete its required discovery before funding the first stage. Select the requirement in Wonders to find it in Research.\n\nFund one stage of a single wonder per round. Pausing keeps all progress. The first builder to finish at round end wins. A tie goes to the earliest start, then seat priority rotating from player 1 in round 1. Losing builders recover half of each resource spent, rounded down.\n\nEveryone sees the finished wonder in the builder’s architectural style. Conquering a capital transfers its wonders but preserves the original artwork. Choose a wonder in this guide to compare all four styles.','wonders','Open wonders');
+ for(const [j,w] of G.wonders.entries())page('Wonders',w.name,G.ages[j]+' · Requires '+G.tech[w.tech][0]+'\n'+w.story+'\n'+w.effect+'\n'+w.steps+' rounds minimum. Each stage costs '+bill(w)+'.','wonders '+j,'View race',wonderGallery(j,wonderStyle(j,p)));
  for(const a of G.interiors){
   const marks=a.key==='walls'?[0,1,2,3,4,5,6,7]:a.key==='defences'?[4,5,6,7]:null;
   const gallery=marks?'<div class="uniform-gallery">'+marks.map(e=>'<div>'+Pieces.building(a.key,p,72,e)+'<small>'+G.ages[e]+'</small></div>').join('')+'</div>':Pieces.building(a.key,p,100);
@@ -473,11 +480,11 @@ function begin(newTurn=false){
   n.r===s.round-Number(n.battle.attacker.id>s.active)).reverse().map(n=>n.battle),s.players);
 }
 function turnNotices(){
+ if(wonderAlert())return;
  if(G.governmentOptions(current()).length)return governmentBox();
  const event=s.news.find(n=>n.r===s.round&&n.who===s.active&&n.msg.startsWith('Spaceship arrived'))||s.news.find(n=>n.r===s.round&&n.who===s.active&&(n.msg.includes('survey complete')||n.msg.includes('discovers')));
- const completed=s.news.find(n=>n.r===s.round-1&&(n.who===undefined||n.who===s.active)&&G.wonders.some(w=>n.msg.includes(w.name)&&(n.msg.includes('completes')||n.msg.includes('Recovered'))));
  const first=s.news.find(n=>n.r===s.round&&n.msg.startsWith('First lunar settlement'));
- if(first||completed||event)notice((first||completed||event).msg);
+ if(first||event)notice((first||event).msg);
   warAlert();
   if(!modal.open)blastAlert();
 }
@@ -500,8 +507,8 @@ function eraBox(){
  box(G.ages[era],`<figure class="era-stage">${Pieces.chronicle(p,era)}</figure>
  <div class="era-copy"><p>${esc(eraBriefs[era])}</p>
  <p class="era-strength">Armies now have <b>${land.atk}</b> attack and <b>${land.def}</b> defence per strength. Fleets have <b>${navy.atk}</b> attack and defence.${order?' One extra order each turn.':''}</p>
- <p>Discoveries: ${esc(techs.join(', '))}. This era’s wonder is ${esc(wonder.name)}. ${esc(wonder.effect)}</p>
- <img class="wonder-plate" src="assets/wonder-${era}.jpg" alt="${esc(wonder.name)}"></div>
+ <p>Discoveries: ${esc(techs.join(', '))}. Research <b>${esc(G.tech[wonder.tech][0])}</b> to start ${esc(wonder.name)}. ${esc(wonder.effect)}</p>
+ ${wonderPlate(era,wonderStyle(era,p))}</div>
  <div class="foot"><small>${era?'Buildings, armies and fleets now cost '+pct+'% of their 800 AD price.':''}</small>${btn('close','Continue','primary')}</div>`,true,esc(p.name)+' · '+when+' AD · '+Pieces.uniforms[Pieces.culture(p)],'era');
 }
 // A rival that broke its pact with this player during the last round. Shown once per turn and seat.
@@ -598,6 +605,7 @@ function pickTile(i){
  const t=s.map[i],p=current(),f=s.map[source];
  if(f){
   if(i===source){source=null;render();return}
+  if(Worlds.vacuum(t))return notice('Hoppers can cross open vacuum. Choose a highlighted asteroid to stop on.');
   const options=G.actions(s,p,t,f).filter(a=>['move','sail','merge','embark','land'].includes(a.key)),a=options[0];
   if(!a)return notice('Choose a dashed tile within range and outside a trade pact.');
   sel=i;
@@ -623,12 +631,12 @@ function beltKey(){
  return '<div class="belt-key">'+[19,20,21,22].map(k=>{
   const [key]=G.improvements[k];
   return '<div class="row"><i style="background:'+Survey.colors[k]+'"></i>'+G.land[k].split(' ')[0]+'<small>'+(k===19?'Landing site':G.buildings[key][3])+'</small></div>'
- }).join('')+'</div>'
+ }).join('')+'<div class="row"><span style="color:'+Survey.colors[24]+'">✦</span> Open vacuum<small>Cross only</small></div></div>'
 }
 function render(){
  const p=current(),inc=G.income(s,p),era=G.age(p),t=s.map[sel],q=s.players[t.owner],f=s.map[source],mine=t.owner===p.id;
  const colonies=t.world?G.owned(s,p).filter(u=>G.body(u)===t.world&&G.city(u)).length:0;
- const planet=viewing(),place=t.world?G.worldNames[t.world]:regionNames[t.region]||'';
+ const planet=viewing(),place=t.world&&G.worldNames[t.world]!==q?.name?G.worldNames[t.world]:regionNames[t.region]||'';
  const rig=t.platform!==undefined&&G.discovered(s,p,t)?s.players[t.platform]:null;
  const seaOil=!t.type&&G.discovered(s,p,t);
  const ruin=t.fallout&&(t.type||seaOil)?t.ruin:null;
@@ -647,6 +655,7 @@ function render(){
  const inbound=s.flights.find(f=>f.to===t.i&&f.by===p.id&&f.key==='expedition');
  const desc=t.fallout?(t.type?'Radioactive wasteland. Nothing can be built here until Fallout reclamation, a Resilience discovery, restores it at great cost.':'Irradiated water. An oil platform cannot be built until this sea is reclaimed.'):t.tribe?esc(t.tribe)+' defenders · '+t.guard+' defence. March here or land troops to dislodge them.':
  inbound?'Your expedition arrives in round '+inbound.due+'.':
+ Worlds.vacuum(t)?'Hoppers can cross this hex but must stop on an asteroid. Vacuum cannot be claimed, mined or settled.':
  G.landingSite(s,t,p)?'Suitable landing site. Send an expedition from Flights.':
  t.world&&!q?G.buildings[G.improvements[t.type][0]][0]+' site · Expand from a nearby colony.':
  G.polar(t)&&!t.camp?'Polar territory · Claim to control discovered resources. Cities and improvements are unavailable.':
@@ -745,19 +754,52 @@ function interiorBox(){
   ${done?'<span class="gold">Built</span>':price(a)+(locked?(a.tech!==undefined?btn('research '+a.tech,need,'plain gold'):'<small>'+need+'</small>'):btn('act '+a.key,shortfall(p,a)||'Build '+a.label,'wide',!G.affordable(s,p,a)))}</div></div>`
  }).join('')}</div>`,false,esc(p.name))
 }
+function wonderStyle(k,p){
+ const owner=s?.wonders[k];
+ return G.culture(owner==null?p:s.players[s.wonderOrigins[k]?.by??owner])
+}
+function wonderPlate(k,style){
+ return `<img class="wonder-plate" src="assets/wonder-${k}-${style}.webp" alt="${esc(G.wonders[k].name)} · ${Pieces.uniforms[style]}">`
+}
+function wonderGallery(k,style){
+ return `<div id="wonder-gallery">${wonderPlate(k,style)}<div class="seg">${Pieces.uniforms.map((name,i)=>btn('wonderart '+(k*4+i),name,i===style?'chosen':'')).join('')}</div></div>`
+}
+function wonderAlert(){
+ // Keep acknowledgements per hotseat player or on this device for network play.
+ const viewer=room||current();
+ const pending=G.wonders.map((_,k)=>k).filter(k=>{
+  const entry=s.wonderOrigins[k];
+  return entry?.r&&(entry.r===s.round-1||s.win&&entry.r===s.round)&&viewer.wonderSeen?.[k]!==entry.r
+ });
+ if(!pending.length)return false;
+ const k=pending[0],w=G.wonders[k],{by,r}=s.wonderOrigins[k],builder=s.players[by],style=G.culture(builder);
+ (viewer.wonderSeen??={})[k]=r;
+ autosave();
+ const refund=s.news.find(n=>n.r===r&&n.who===s.active&&n.msg.startsWith(w.name+' lost. '));
+ tone(392,.5,.035);tone(494,.5,.03,.14);tone(587,.6,.03,.28);tone(784,.85,.025,.42);
+ box(esc(w.name),`<div class="unveiling">
+  ${wonderPlate(k,style)}
+  <div class="row">${shield(builder)}<div><h3>Built by ${esc(builder.name)}</h3><small>${Pieces.uniforms[style]} · ${G.ages[k]}</small></div></div>
+  <p>${esc(w.story)}</p>
+  ${refund?'<small>'+esc(refund.msg.slice(w.name.length+7))+'</small>':''}
+  <div class="foot"><b class="gold">${esc(w.effect)}</b>${btn('close',pending.length>1?'Next wonder':'Continue','primary')}</div>
+ </div>`,true,'World wonder completed · '+G.year(r,s.pace)+' AD','wonder');
+ return true
+}
 function wondersBox(focus){
- const p=current(),era=G.age(p);
+ const p=current();
  box('World wonders',`<div class="row between"><span class="gold">${esc(p.name)} · ${p.left} orders</span>${price({g:p.gold,i:p.ind})}</div>
  <p>Fund one stage per round across all wonders. The first nation to finish wins at round end. Other builders recover half their spending. Ties favour the earliest start, then rotating seat priority.</p>
  <div class="wonders">${G.wonders.map((a,k)=>{
   const owner=s.players[s.wonders[k]],work=p.works[k],done=work?.done||0;
   const rivals=s.players.filter(q=>!q.out&&q.works[k]).sort((a,b)=>b.works[k].done-a.works[k].done);
-  const reason=era<k?'Requires '+G.ages[k]:done===a.steps?'Awaiting round end':p.funded===s.round?'Next stage available next round':shortfall(p,a);
-  return `<section class="entry" id="wonder${k}"><img class="wonder-plate" src="assets/wonder-${k}.jpg" alt="${esc(a.name)}"><div class="kicker">${G.ages[k]} · ${a.steps} stages</div>
+  const locked=!work&&!G.unlocked(p,a);
+  const reason=done===a.steps?'Awaiting round end':p.funded===s.round?'Next stage available next round':shortfall(p,a);
+  return `<section class="entry" id="wonder${k}">${wonderPlate(k,wonderStyle(k,p))}<div class="kicker">${G.ages[k]} · ${a.steps} stages</div>
    <h3>${icon(['leaf','ship','science','hammer','people','book','power','sun'][k],17)} ${a.name}</h3><small>${a.story}</small><p class="gold">${a.effect}</p>
    ${owner?'<b style="color:'+G.colors[owner.color]+'">Held by '+esc(owner.name)+'</b>':`<div class="sub">${a.g*a.steps} gold · ${a.i*a.steps} industry in total</div>
     ${rivals.map(q=>`<div class="race" style="--banner:${G.colors[q.color]}"><div class="row between"><b>${esc(q.name)}</b><span>${q.works[k].done}/${a.steps}</span></div>${barHTML(q.works[k].done,a.steps)}</div>`).join('')}
-    ${btn('act '+a.key,reason||'Fund stage '+(done+1)+' '+price(a),'wide'+(!reason?' chosen':''),!!reason)}`}
+    ${locked?btn('research '+a.tech,'Requires '+G.tech[a.tech][0],'wide gold'):btn('act '+a.key,reason||'Fund stage '+(done+1)+' '+price(a),'wide'+(!reason?' chosen':''),!!reason)}`}
    </section>`
  }).join('')}</div>`,true,'One of each in the world');
  if(focus!==undefined)$('wonder'+focus)?.scrollIntoView({block:'nearest'})
@@ -840,6 +882,7 @@ function finish(){
  app.innerHTML=`<section class="handoff panel">${shield(winner)}<div class="kicker">Victory · ${date()}</div><h2>${esc(winner.name)}</h2><p>Wins by ${esc(s.win.why)}.</p>
  <div class="stack wide">${G.ranking(s).map(q=>`<div class="row between"><b>${esc(q.name)}</b><span class="gold">${G.score(s,q)} legacy</span></div>`).join('')}</div>
  ${btn('new','New Game','primary wide')}${btn('home','Main Menu','plain')}</section>`;
+ wonderAlert()
 }
 function research(focus){
  const p=current(),era=G.age(p),keys=G.choices(p),rate=G.income(s,p).science;
@@ -1037,13 +1080,14 @@ function validateSave(game){
    !['expedition','freight','transport','ferry'].includes(f.key)||!number(f.crew,0,5)||!number(f.freight,0,80))fail();
   const from=map[f.from],to=map[f.to],origin=G.body(from),destination=G.body(to);
   // Ownership may change in flight. Check the terrain and route, not the current owner.
-  if(origin===destination||Worlds.gap(from)||Worlds.gap(to))fail();
+  if(origin===destination||Worlds.emptySpace(from)||Worlds.emptySpace(to))fail();
   if(f.key==='expedition'&&((!to.world&&game.scenario!=='expanse')||!G.canSettle(to)))fail();
   const latest=Math.min(G.turns(game.pace),game.round+G.flightCost(origin,destination).rounds);
   if(!number(f.due,game.round+1,latest))fail()
  }
  const side=u=>u&&seat(u.id)&&number(u.era,0,7)&&number(u.before)&&number(u.after,0,u.before);
  if(!Array.isArray(game.wonders)||game.wonders.length!==8||game.wonders.some(id=>id!==null&&!seat(id)))fail();
+ if(!Array.isArray(game.wonderOrigins)||game.wonderOrigins.length!==G.wonders.length||game.wonderOrigins.some(o=>o!==null&&(!seat(o.by)||!number(o.r,0,game.round))))fail();
  if(!seat(game.active)||!number(game.round,1,G.turns(game.pace))||!number(game.mapType??0,0,3)||!number(game.level??1,0,G.levels.length-1)||game.united!==undefined&&!seat(game.united))fail();
  if(!Array.isArray(game.news)||!game.news.every(n=>number(n.r,1,G.turns(game.pace))&&text(n.msg,256)&&(!n.strike||seat(n.strike.by)&&typeof n.strike.thermo==='boolean'&&(n.strike.driver===undefined||typeof n.strike.driver==='boolean')&&Array.isArray(n.strike.hits)&&n.strike.hits.length>=1&&n.strike.hits.length<=7&&n.strike.hits.every(h=>h&&number(h.i,0,map.length-1)&&number(h.owner,-1,players.length-1)&&text(h.label,120))))||!Array.isArray(game.offers)||!game.offers.every(a=>Array.isArray(a)&&a.length===2&&a.every(seat))||!game.pacts||!Object.values(game.pacts).every(v=>number(v))||game.refused!==undefined&&(!game.refused||!Object.values(game.refused).every(v=>number(v))))fail();
  if(win&&(!seat(win.id)||!text(win.why)))fail();
@@ -1051,6 +1095,7 @@ function validateSave(game){
   !['','castle'].includes(b.fort)||!text(b.city)||!number(b.attack,1,1e9)||!number(b.defence,1,1e9)))fail();
  for(const [i,p] of players.entries()){
   if(p.slot!==undefined&&!seat(p.slot))fail();
+  if(p.wonderSeen!==undefined&&(!p.wonderSeen||typeof p.wonderSeen!=='object'||!Object.entries(p.wonderSeen).every(([k,r])=>/^[0-7]$/.test(k)&&number(r,1,game.round))))fail();
   if(!Array.isArray(p.chart)||p.chart.length!==map.length||!p.chart.every(v=>typeof v==='boolean')||!p.works||!Object.entries(p.works).every(([k,a])=>/^[0-7]$/.test(k)&&number(a.start,1,game.round)&&number(a.done,1,G.wonders[k].steps)))fail();
   if(!G.gov.valid(p.governments,G.age(p))||!p.progress||!Object.values(p.progress).every(v=>number(v))||p.culture!==undefined&&!number(p.culture,0,3))fail();
   if(i!==p.id||(p.ai&&!i)||(i>0&&players[i-1].ai&&!p.ai)||!text(p.name)||!text(p.cap)||!number(p.capital,0,map.length-1)||!number(p.color,0,7)||!number(p.trait,0,3)||!number(p.stage,0,3)||!number(p.era,0,7)||!number(p.left,0,18)||p.bought!==undefined&&!number(p.bought,0,3)||p.labRound!==undefined&&!number(p.labRound,1,G.turns(game.pace))||p.boughtRound!==undefined&&!number(p.boughtRound,1,G.turns(game.pace)))fail();
@@ -1065,7 +1110,7 @@ function validateSave(game){
    const a=game.space[k];return a&&i>=a.start&&i<a.start+a.w*a.h
   });
   if(t.world!==area||!number(t.type,0,G.land.length-1)||Worlds.terrainWorld(t.type)!==G.body(t))fail();
-  if(Worlds.gap(t)&&(t.owner!==-1||t.troops||t.b)||area&&G.city(t)&&!G.canSettle(t))fail();
+  if(Worlds.emptySpace(t)&&(t.owner!==-1||t.troops||t.b||t.camp||t.launcher)||area&&G.city(t)&&!G.canSettle(t))fail();
   if(area&&t.b&&!G.city(t)&&t.b!==G.improvements[t.type][0])fail();
   if(t.tribe!==undefined&&(!['Koru','Talai'].includes(t.tribe)||!number(t.guard,1,3)||t.owner!==-1))fail();
   if(t.ships!==undefined&&(!G.pad(t)||!number(t.ships))||t.launched!==undefined&&!number(t.launched,1,game.round))fail();
@@ -1167,6 +1212,7 @@ document.addEventListener('click',e=>{
  case 'help':help();break;
  case 'category':sectionName=[...new Set(library.map(a=>a.category))][n];$('guidequery').value='';guideResults();break;
  case 'topic':guidePage(n);break;
+ case 'wonderart':$('wonder-gallery').outerHTML=wonderGallery(Math.floor(n/4),n%4);$('wonder-gallery').querySelector('.chosen').focus();break;
  case 'settings':settingsBox();break;
  case 'sound':case 'toggle':{
   const key=k||'sound';settings[key]=!settings[key];storage.write('options',settings);soundtrack();
@@ -1177,7 +1223,7 @@ document.addEventListener('click',e=>{
   if(document.fullscreenElement)document.exitFullscreen();
   else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>notice('Fullscreen unavailable in this browser.'));
   else notice('Fullscreen unavailable in this browser.');break;
- case 'close':closeBox();if(s&&document.body.classList.contains('playing'))blastAlert();break;
+ case 'close':dismissBox();break;
  case 'atlas':atlasBox();break;
  case 'region':jump(k);break;
  case 'visit':visit(k);break;
@@ -1371,7 +1417,7 @@ async function syncRoom(plan){
   s=G.upgrade(data.game);storage.write('lastRoom',s.win?null:{id:r.id,secret:r.secret});r.round=s.round;r.seat=data.id;r.count=s.players.filter(p=>!p.ai).length;r.actions=[];r.treaties=[];r.names={};
   r.government=null;
   r.locked=s.players[data.id].out||r.ready.includes(data.id);
-  if(s.win){clearInterval(refresh);finish()}else if(r.locked)waiting();else begin();
+  if(s.win){clearInterval(refresh);finish()}else if(r.locked){waiting();wonderAlert()}else begin();
   if(resolved&&(s.win||resolved!==s.round))Combat.show(s.news.filter(n=>n.r===resolved&&n.battle).reverse().map(n=>n.battle),s.players)
  }catch{
   if(room!==r)return;

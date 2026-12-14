@@ -319,7 +319,7 @@ const ExpanseScenario=(()=>{
    // Clear both medieval starts, including the capital that moves to Mars.
    for(const t of s.map){
     if(!t.type){if(t.resource==='oil')t.platform=earth.id;continue}
-    if(geo.gap(t))continue;
+    if(geo.emptySpace(t))continue;
     t.owner=t.world==='mars'||t.world==='belt'?mars.id:earth.id;
     t.troops=0;t.b='';
     delete t.name;delete t.pop;delete t.tribe;delete t.guard;
@@ -328,7 +328,7 @@ const ExpanseScenario=(()=>{
    if(!settle(s,earth,mars)||Object.keys(G.worldNames).some(world=>
     !s.map.some(t=>G.body(t)===world&&G.landingSite(s,t,t.owner===earth.id?mars:earth))))continue;
    earth.stock.moon=200;mars.stock.mars=320;mars.stock.belt=200;
-   // The Memory Sea offsets Earth's larger land area in the legacy standings.
+   // The Archive of Lives offsets Earth's larger land area in the legacy standings.
    s.wonders[0]=earth.id;s.wonders[5]=mars.id;
    for(const p of s.players){
     p.pop=G.owned(s,p).reduce((sum,t)=>sum+(t.pop||0),0);

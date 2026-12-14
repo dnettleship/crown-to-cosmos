@@ -27,6 +27,13 @@ const Artwork=(()=>{
  ],3);
  sheet('asteroids',4,[19,20,21,22,'rock19','rock20','rock21','rock22']);
  sheet('platform',2,['platform0','platform1','platform2','platform3']);
+ // Four cultures per row. Deep mines start with the Industrial look (row 2).
+ for(const [name,key,first=0] of [
+  ['farms','farm'],['sawmills','mill'],['mines','mine'],
+  ['ports','harbour'],['markets','market'],['deep-mines','deepmine',2]
+ ]){
+  sheet(name,4,Array.from({length:4*(5-first)},(_,i)=>key+'-'+(4*first+i)))
+ }
  sheet('moon',4,['moon','greenhouse','lab','foundry','array','quarry','telescope','iceworks']);
  sheet('mars',4,['mars','biosphere','institute','refinery','greenbelt','pit','stationMars','glacier']);
  sheet('belt',4,['belt','smelter','exchangeBelt','surveyLab','rockMill','oreMine','iceFarm','carbonLab']);
@@ -59,7 +66,7 @@ const Artwork=(()=>{
 const Survey=(()=>{
  const colors=['','','','','','','#4e7a45','#e3b76c','#c5bb71','#c2e3ed','#98b7b9',
  '#a6abb5','#717e91','#8e929e','#c5dceb','#cd784b','#a84b34','#853d32','#e0b9a6',
- '#bcbcc2','#f5b856','#74dfff','#b594e5'];
+ '#bcbcc2','#f5b856','#74dfff','#b594e5','','#81b4d4'];
  function brush(c){
   const oval=(x,y,rx,ry,fill)=>{c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill()};
   const shape=(path,fill,stroke,width=1.5)=>{
@@ -71,6 +78,19 @@ const Survey=(()=>{
    const g=c.createLinearGradient(-6,y,5,y+h);g.addColorStop(0,top);g.addColorStop(1,bottom);return g
   };
   return {oval,shape,shade}
+ }
+ // A small glint marks a traversable hex against the outer star field.
+ const glint=new Path2D('M0 -7L1 -1L5 0L1 1L0 7L-1 1L-5 0L-1 -1Z');
+ function vacuum(c,t,path){
+  c.fillStyle='#050f20c9';c.fill(path);
+  c.strokeStyle='#81b4d467';c.lineWidth=1.5;c.setLineDash([3,6]);c.stroke(path);
+  const v=t.style;
+  for(let j=1;j<=5;j++){
+   c.fillStyle=j%2?'#b9ebff99':'#81b4d477';
+   c.fillRect(32*Math.sin(74*v+j*6.8),24*Math.cos(81*v+j*2),1.6,1.6)
+  }
+  c.translate((v-.5)*24,Math.sin(16*v)*10);
+  c.fillStyle='#b5e5ffbf';c.fill(glint)
  }
  // A ragged sunlit face and a shadowed rim, with a stable silhouette for each rock.
  function asteroid(c,t){
@@ -449,7 +469,7 @@ const Survey=(()=>{
   shape('M410 270 L432 252 L448 276 L470 250 L492 272',null,'#2a1c18',3);
   oval(448,274,28,8,'#efe2d488');oval(448,276,18,5,'#3a241c66')
  }
- return {piece,terrain,asteroid,fallout,detonation,strike,colors}
+ return {piece,terrain,asteroid,vacuum,fallout,detonation,strike,colors}
 })();
 const Pieces=(()=>{
  const names=['models','units','historical','future','cities-transparent','estates','civic','interiors','skylines','plants','mountains','ships-early','ships-late','districts','imp-renaissance','imp-industrial','imp-modern','imp-future','forts','agents-early','agents-late','tribes'],sheets=names.map(()=>new Image()),cache=new Map();
@@ -573,7 +593,10 @@ const Pieces=(()=>{
   if(!Game.buildings[key]&&!Game.interiors.some(a=>a.key===key)||key==='platform'||Game.buildings[key]?.length===4){
    Survey.piece(c,key,x,y,size,Game.colors[style],dense,style);return true
   }
-  const look=eraLooks[era]??0,list=eraRows[look],at=list&&!Game.sources.includes(key)?list.indexOf(key):-1;
+  const look=eraLooks[era]??0;
+  // Retain the older paintings as fallbacks while the improvement sheets load.
+  if(Artwork.draw(c,key+'-'+(4*look+style),x,y,size))return true;
+  const list=eraRows[look],at=list&&!Game.sources.includes(key)?list.indexOf(key):-1;
   const framed=key==='city'?cityFrame(era):(fortFrame(key,era)||(at>=0?[eraSheets[look],at]:layouts[key]));
   const src=framed&&sheets[framed[0]];
   if(!src?.naturalWidth)return fortification(c,key,style,x,y,size);
@@ -764,6 +787,24 @@ function jungleSprite(style){
  c.drawImage(jungleArt,col*unit+2,2,unit-4,jungleArt.naturalHeight-4,-39,-50,80,80);
  return true
 }
+const hasRelief=t=>t.type>=2&&t.type<=6&&!t.tribe&&!t.fallout&&!Game.city(t);
+function relief(t){
+ if(t.b){
+  // Leave the crest or canopy visible behind the improvement, clear of the next hex.
+  c.clip(path);c.translate(t.troops?6:-7,-5);c.globalAlpha=.82
+ }
+ if(t.type===6){
+  if(!jungleSprite(t.style)){c.clip(path);Survey.terrain(c,t)}
+ }else sprite([0,0,t.style<.55?4:5,7,6,15][t.type],0,-6,t.type===4?92:75);
+}
+// Put the boat on the seaward side of the quay without revealing uncharted water.
+function faceCoast(t,viewer){
+ const coast=Game.around(state,t.i).find(u=>!u.type&&Game.known(state,viewer,u.i));
+ if(!coast)return;
+ const [a,b]=point(t.i),[sx,sy]=point(coast.i);
+ c.translate((sx-a)/9,(sy-b)/9);
+ if(sx>a)c.scale(-1,1)
+}
 // World-space charts repeat independently of the actual land and water beneath them.
 const chartNames=['Monastic parchment','Mariner’s chart','Portolan atlas','Survey sheet','Aerial grid','Satellite coverage'];
 const chartCache=[];
@@ -903,8 +944,8 @@ function ground(t,paint){
  const tile=!t.fallout&&(alternate||Artwork.get(key));
  if(tile){
   c.save();c.clip(path);
-  // Keep improvements and their ownership tint legible above the ground.
-  c.globalAlpha=t.b ? .52 : t.world ? .88 : t.type>=7 ? .84 : .68;
+  // Only cities mute the underlying terrain.
+  c.globalAlpha=Game.city(t) ? .52 : t.world ? .88 : t.type>=7 ? .84 : .68;
   const detail=(t.style*13)%1;
   if(t.world)c.rotate((detail-.5)*.6);
   else if(detail<.5)c.scale(-1,1);
@@ -914,7 +955,7 @@ function ground(t,paint){
  }
  c.fillStyle=paint;c.globalAlpha=t.world?.38:1;c.fill(path);c.globalAlpha=1;
  if(!t.fallout&&t.type>6){c.save();c.clip(path);Survey.terrain(c,t);c.restore()}
- if(t.type===1&&!t.b&&!t.fallout){
+ if(t.type===1&&!Game.city(t)&&!t.fallout){
   c.strokeStyle='#586a31a1';c.lineWidth=1.5;
   for(let i=0;i<5;i++){
    const a=Math.sin(t.i+i*13)*33,b=Math.cos(t.i*37+i)*21;
@@ -983,6 +1024,7 @@ function draw(){
  }
  each(t=>{
   if(belt){
+   if(Worlds.vacuum(t))return Survey.vacuum(c,t,path);
    c.fillStyle=t.owner>=0&&!t.camp?colors[state.players[t.owner].color]+'54':'#070e213d';c.fill(path);
    c.strokeStyle='#b0d0e137';c.lineWidth=1.2;c.stroke(path);
    Survey.asteroid(c,t);return
@@ -992,6 +1034,7 @@ function draw(){
   ground(t,paint);
   if(t.owner>=0&&!t.camp){c.fillStyle=colors[state.players[t.owner].color]+'54';c.fill(path)}
   if(showGrid){c.lineWidth=1.4;c.strokeStyle='#283c2c55';c.stroke(path)}
+  if(hasRelief(t))relief(t)
  });
  each(t=>{
   if(t.owner>=0&&!t.camp){
@@ -1010,25 +1053,27 @@ function draw(){
    c.fillStyle='#0a1527f7';c.strokeStyle='#e8c46a';c.lineWidth=3;
    c.beginPath();c.roundRect(-wide/2,19,wide,28,5);c.fill();c.stroke();
    c.fillStyle='#fff5cf';c.fillText(label,0,34,wide-12);
-  }else if(t.world&&t.b){
-   Survey.piece(c,Game.city(t)?world:t.b,t.troops?-12:0,-6,Game.city(t)?82:63,colors[p.color]);
-   if(Game.city(t)&&p?.drivers?.[t.world])Survey.piece(c,'satellite',24,-30,34,colors[p.color])
   }else if(t.fallout){
    c.save();c.clip(path);Survey.fallout(c,t);c.restore()
   }else if(t.b){
-    let id=Game.city(t)?[0,0,1,2,2,3,3,12][age(p)]:Game.buildings[t.b][4];
-    const peak=t.type===4,cityTile=Game.city(t);
-    const size=cityTile?(t.troops?70:82):peak?78:73;
-    const ax=t.troops?-10:0,ay=peak?-4:-8,style=Pieces.culture(p);
-    // Mountain improvements bring their own alpine diorama, so the bare peak shows only when that art is missing.
-    // City walls and defences stay off the tile so they do not cover the city picture.
-    if(!Pieces.architecture(c,t.b,style,age(p),ax,ay,size)){
-     if(peak)sprite(6,0,-6,92);
-     sprite(id,t.troops?-11:0,-7,size)
-    }
-  }else if(t.type===6&&!t.fallout){
-   if(!jungleSprite(t.style)){c.save();c.clip(path);Survey.terrain(c,t);c.restore()}
-  }else if(!t.fallout&&t.type>1&&t.type<6)sprite([0,0,t.style<.55?4:5,7,6,15][t.type],0,-6,t.type===4?92:75);
+   const city=Game.city(t);
+   if(!city){c.globalAlpha=.94;c.imageSmoothingQuality='medium'}
+   if(t.world){
+    const size=city?82:belt?48:57,ay=city?-6:belt?7:0;
+    Survey.piece(c,city?world:t.b,t.troops?-12:0,ay,size,colors[p.color]);
+    if(city&&p?.drivers?.[t.world])Survey.piece(c,'satellite',24,-30,34,colors[p.color]);
+    return
+   }
+   // Sit below the tree line and ridges, but centre improvements on open ground.
+   const raised=hasRelief(t)&&t.b!=='harbour';
+   if(t.b==='harbour'&&!t.troops)faceCoast(t,viewer);
+   const size=city?(t.troops?70:82):t.type===4?65:62;
+   const ax=t.troops?-10:raised?4:0,ay=city?-8:raised?4:0;
+   if(!Pieces.architecture(c,t.b,Pieces.culture(p),age(p),ax,ay,size)){
+    const id=city?[0,0,1,2,2,3,3,12][age(p)]:Game.buildings[t.b][4];
+    sprite(id,ax,ay,size)
+   }
+  }
  });
  const start=state.map[moving];
  const reachable=targets??(!start?[]:start.fleet?Game.routes(state,start):Game.armyTargets(state,state.players[state.active],start));

@@ -44,12 +44,19 @@ for(let n=2;n<=4;n++)for(let type=0;type<4;type++)for(let seed=1;seed<=8;seed++)
  assert.equal(p.chart.length,s.map.length);assert.equal(q.chart.length,s.map.length);
  assert(s.map.filter(t=>t.world==='moon').every(t=>!G.known(s,p,t.i)));
  assert(s.map.filter(t=>t.world==='mars').every(t=>G.known(s,p,t.i)));
- const asteroids=s.map.filter(t=>t.world==='belt'&&!Worlds.gap(t));
+ const belt=s.map.filter(t=>t.world==='belt'),asteroids=belt.filter(t=>!Worlds.emptySpace(t));
+ const vacuum=belt.filter(Worlds.vacuum);
+ assert(vacuum.length>=s.space.belt.w);
+ assert(vacuum.every(t=>G.known(s,p,t.i)&&!G.known(s,q,t.i)&&!G.canSettle(t)));
+ for(let x=0;x<s.space.belt.w;x++){
+  const column=belt.filter((t,i)=>i%s.space.belt.w===x);
+  assert(column.some(G.canSettle)&&column.some(t=>t.type===20))
+ }
  assert(asteroids.every(t=>G.known(s,p,t.i)&&!G.known(s,q,t.i)));
  assert(asteroids.filter(G.canSettle).length>=n*2);
  for(const k of [19,20,21,22])assert(asteroids.some(t=>t.type===k));
  const connected=new Set([asteroids[0]]);
- for(const t of connected)for(const u of G.around(s,t.i))connected.add(u);
+ for(const t of connected)for(const u of G.around(s,t.i))if(!Worlds.vacuum(u))connected.add(u);
  assert.equal(connected.size,asteroids.length,'Every asteroid must be reachable without crossing open space');
  for(const t of s.map)for(const u of G.around(s,t.i)){
   assert.equal(G.body(t),G.body(u));assert(G.adjacent(u.i,s).includes(t.i))
@@ -195,7 +202,7 @@ for(let culture=0;culture<4;culture++){
  assert(!G.play(s,p,'crawler',site.i));assert(G.play(s,p,'hopper',site.i));
  assert.equal(site.troops,5);assert.equal(G.force(p,false,'belt').range,4);
  const reach=G.landRoutes(s,p,site);
- assert(reach.length>G.adjacent(site.i,s).length&&reach.every(i=>s.map[i].world==='belt'&&!Worlds.gap(s.map[i])));
+ assert(reach.length>G.adjacent(site.i,s).length&&reach.every(i=>s.map[i].world==='belt'&&!Worlds.emptySpace(s.map[i])));
  assert(G.play(s,p,'move',metal.i,site.i));
  round(s);assert(G.play(s,p,'smelter',site.i));assert.equal(G.income(s,p).production.belt,48);
  round(s);const inc=G.income(s,p);assert(G.play(s,p,'exchangeBelt',site.i));
@@ -246,6 +253,65 @@ for(const world of ['mars','belt']){
  if(world==='belt'){plan(1);plan(0);assert(!G.city(request(0).map[to.i]))}
  plan(1);plan(0);assert(G.city(request(0).map[to.i]));assert(request(1).map[to.i].hidden)
 }
+{
+ // The Expanse starts with two complete holdings and no claims on vacuum.
+ const {Expanse}=require('./modern');
+ for(const pace of G.paces)for(const seat of [0,1]){
+  const s=Expanse.create(143,pace,1,seat),earth=s.players[seat],mars=s.players[1-seat];
+  assert.equal(s.scenario,'expanse');assert.equal(G.year(s.round,pace),2075);
+  assert.deepEqual(s.players.map(p=>p.ai),[false,false]);
+  assert.deepEqual([earth.name,G.culture(earth),mars.name,G.culture(mars)],['Earth',0,'Mars',1]);
+  for(const p of s.players){
+   const cap=s.map[p.capital];
+   assert.equal(G.body(cap),p.name.toLowerCase());assert.equal(cap.owner,p.id);
+   assert(G.pad(cap)&&cap.ships);assert.equal(G.age(p),7);
+   assert(s.map.every(t=>G.known(s,p,t.i)));
+   assert.equal(G.owned(s,p).filter(G.city).length,8);
+   for(const world of Object.keys(G.worldNames)){
+    assert(G.access(p,world));
+    if(world!==G.body(cap))assert(s.map.some(t=>G.body(t)===world&&G.flightsTo(s,p,cap,t).length))
+   }
+  }
+  for(const t of s.map){
+   if(Worlds.emptySpace(t)){
+    assert.equal(t.owner,-1);assert(!t.b&&!t.troops);
+    assert.equal(G.claimCost(s,mars,t),0);assert.deepEqual(G.actions(s,mars,t),[]);
+    assert.deepEqual(G.flightsTo(s,earth,s.map[earth.capital],t),[]);
+   }else if(t.type)assert.equal(t.owner,['mars','belt'].includes(t.world)?mars.id:earth.id)
+  }
+  assert.deepEqual(G.upgrade(JSON.parse(JSON.stringify(s))).map,s.map);
+ }
+ // Find a route that requires crossing vacuum within the hopper's range.
+ const s=Expanse.create(1,15,1,1),p=s.players[0],belt=G.owned(s,p).filter(t=>t.world==='belt');
+ let crossed=false;
+ for(const start of belt){
+  const rockOnly=new Set([start.i]);
+  for(let j=0;j<4;j++)for(const i of [...rockOnly])for(const u of G.around(s,i))if(!Worlds.vacuum(u))rockOnly.add(u.i);
+  const dest=G.landRoutes(s,p,start).find(i=>!rockOnly.has(i));
+  if(dest===undefined)continue;
+  start.troops=3;
+  assert(!G.play(s,p,'move',s.map.find(Worlds.vacuum).i,start.i));
+  const before=s.map[dest].troops;
+  assert(G.play(s,p,'move',dest,start.i));assert.equal(s.map[dest].troops,before+3);
+  crossed=true;break
+ }
+ assert(crossed);
+}
+{
+ const room=api({cmd:'create',scenario:'expanse',seat:1});
+ assert.equal(room.seats.length,2);
+ const join=id=>api({cmd:'join',id:room.id,secret:room.seats[id]}).game;
+ const s=join(0),p=s.players[0],from=s.map[p.capital];
+ assert.equal(p.name,'Mars');assert.equal(join(1).players[1].name,'Earth');
+ assert(s.map.some(Worlds.vacuum));
+ const to=s.map.find(t=>!t.world&&G.landingSite(s,t,p));
+ for(const round of [s.round,s.round+1])for(const id of [0,1]){
+  const actions=!id&&round===s.round?[['expedition',to.i,from.i,to.owner]]:[];
+  api({cmd:'plan',id:room.id,secret:room.seats[id],round,actions,treaties:[]})
+ }
+ const landed=join(1).map[to.i];
+ assert(G.pad(landed)&&landed.ships===1&&landed.owner===0);
+}
 // Invasions. The rival (seat 1) never acts, so only the attacking AI moves. Each step is one AI turn.
 function campaign(s,p,rounds,done){
  for(let r=0;r<rounds&&!done();r++){
@@ -290,5 +356,22 @@ for(const world of Worlds.spaceWorlds){
  const u=G.force(p,false,world);
  assert(G.marchSize(p,ours)*u.atk<=G.defense(theirs,s),'the target should need more than one march');
  assert(campaign(s,p,20,()=>theirs.owner===p.id),'the AI never took the rival colony on '+world);
+}
+{
+ // Last stand: a nation down to two cities reinforces only while its income pays the new upkeep.
+ const s=G.create(roster(2),46),p=s.players[0];
+ advance(s,p,4);
+ const cap=s.map[p.capital],reinforce=()=>G.actions(s,p,cap).find(a=>a.key==='recruit');
+ const sites=G.owned(s,p).filter(t=>!G.city(t)&&t.type&&t.type!==4&&!t.world).slice(0,2);
+ for(const t of sites){t.b='city';t.name='Test '+t.i}
+ assert.equal(G.owned(s,p).filter(G.city).length,3);
+ cap.troops=600;
+ assert(G.income(s,p).ind<0||G.income(s,p).gold<0,'the army should outrun income');
+ assert(!G.actions(s,p,cap).find(a=>a.key==='recruit').blocked,'a nation with three cities reinforces at a loss');
+ sites[1].b='';delete sites[1].name;
+ const a=reinforce();assert(a.blocked&&a.blocked.includes('2 cities'),'with two cities a large army blocks more troops');
+ cap.troops=3;assert(!reinforce().blocked,'a small army is affordable');
+ cap.troops=600;
+ assert(!G.play(s,p,'recruit',cap.i),'a blocked reinforcement cannot be played');
 }
 console.log('Passed Earth expansion, polar and offshore resources, programme, colonies, flights, AI, invasion and network tests.');

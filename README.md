@@ -8,7 +8,7 @@ For solo or hotseat play, open **index.html** in your browser. No installation i
 
 You can also open **Play.command** in Finder. It starts a small local server and opens [the game](http://127.0.0.1:8770/) in your browser. Leave the Terminal window running while people play. It needs Node.js.
 
-Choose **New Game**, which opens on Custom Nations, or switch to Real Nations, then set the total number of nations and how many are human. Every seat that is not human is an AI rival. The host chooses all nations, the campaign pace and a world type from Continents, Archipelago, Inland Sea and Pangaea. With any AI rivals in the game, also choose an **AI difficulty**. Easy rivals attack only when one march wins. Normal rivals pick a war target, gather their armies and besiege cities. They also invade by sea, shipping troops to rival cities they cannot reach overland, including in the New World. In space they gather rovers, crawlers or hoppers at the colony nearest their target. Hard rivals plan like Normal and also collect 25% more gold, industry and science, with 1 extra order a round. Games saved before difficulty levels existed load on Normal. On Normal and Hard, computer rivals also unite against a runaway leader, a nation whose legacy is at least 1.4 times the next nation's once armies may attack. It stays the runaway leader until its lead falls below 1.3 times. They refuse its pacts, break existing pacts with it once their army matches its army, and aim their wars at its cities. The journal announces when a coalition forms and when it dissolves. Computer rivals also stop funding a wonder that another nation will finish first. On Normal and Hard they also guard their cities. Each round they work out which enemy armies could reach each city within two marches, and how large a garrison would hold against that nation's armies attacking in turn, so that the city falls no more than one time in four. An army two marches away is assumed to spend about half its nation's orders getting there. Enemy fleets count too, but only when one assault or landing from a fleet near a coastal city would take it outright. A city below that garrison recruits, builds walls and draws in nearby armies, and no army marches out of a city if that would leave it too weak. Computer rivals are counted as a threat only from the round they may attack. Selecting a nation already in play swaps the seats in the real nation roster. Custom nations have editable names, capitals, colours, traditions and uniform styles. Their nation, capital and city names start from their culture: Western, Eastern, Asian or Islamic. **Starting era** opens a Real or Custom Nations campaign in any era from Early Medieval to Resilience, on that era's date with fewer rounds left. Every nation then starts with all earlier discoveries, a larger treasury, extra cities and people (up to six cities and 36 people in Resilience), a wider border and farms, sawmills and mines on its open land. Later starts also chart more of the world, nearest first: a quarter of Earth in High Medieval, two fifths in the Renaissance, over half in the Industrial era and three quarters in the Modern era, including every sea and coast. From the Digital era nothing is left as terra incognita, and the whole New World is divided: each nation holds a port city on the New World coast nearest home, with borders spread out from those ports until every hex has an owner. The premade scenarios below are under **Scenarios** on the main menu.
+Choose **New Game**, which opens on Custom Nations, or switch to Real Nations, then set the total number of nations and how many are human. Every seat that is not human is an AI rival. The host chooses all nations, the campaign pace and a world type from Continents, Archipelago, Inland Sea and Pangaea. With any AI rivals in the game, also choose an **AI difficulty**. Easy rivals attack only when one march wins. Normal rivals pick a war target, gather their armies and besiege cities. They also invade by sea, shipping troops to rival cities they cannot reach overland, including in the New World. In space they gather rovers, crawlers or hoppers at the colony nearest their target. Hard rivals plan like Normal and also collect 25% more gold, industry and science, with 1 extra order a round. Games saved before difficulty levels existed load on Normal. On Normal and Hard, computer rivals also unite against a runaway leader, a nation whose legacy is at least 1.4 times the next nation's once armies may attack. It stays the runaway leader until its lead falls below 1.3 times. They refuse its pacts, break existing pacts with it once their army matches its army, and aim their wars at its cities. The journal announces when a coalition forms and when it dissolves. Computer rivals also stop funding a wonder that another nation will finish first. On Normal and Hard they also guard their cities. Each round they work out which enemy armies could reach each city within two marches, and how large a garrison would hold against that nation's armies attacking in turn, so that the city falls no more than one time in four. An army two marches away is assumed to spend about half its nation's orders getting there. Enemy fleets count too, but only when one assault or landing from a fleet near a coastal city would take it outright. A city below that garrison recruits, builds walls and draws in nearby armies, and no army marches out of a city if that would leave it too weak. Computer rivals are counted as a threat only from the round they may attack. Selecting a nation already in play swaps the seats in the real nation roster. Custom nations have editable names, capitals, colours, traditions and uniform styles. Their nation, capital and city names start from their culture: Western, Eastern, Asian or Islamic. **Starting era** opens a Real or Custom Nations campaign in any era from Early Medieval to Resilience, on that era's date with fewer rounds left. Every nation then starts with all earlier discoveries, a larger treasury, extra cities and people (up to six cities and 36 people in Resilience), a wider border and farms, sawmills and mines on its open land. Later starts also chart more of the world, nearest first: a quarter of Earth in High Medieval, two fifths in the Renaissance, over half in the Industrial era and three quarters in the Modern era, including every sea and coast. From the Digital era nothing is left as terra incognita, and all land on Earth is divided: each nation holds a port city on the New World coast nearest home, and borders spread from home and from those ports until every hex of the Old World, the New World and both poles has an owner. The premade scenarios below are under **Scenarios** on the main menu.
 
 ## Age of Ideologies · 1940
 
@@ -23,6 +23,14 @@ Choose **Scenarios → Space · 2030**, pick one of four nations and select **Be
 All land on Earth is charted and owned, including the New World, islands and both poles. Offshore oil platforms have owners and the seas remain open for navigation. Each nation starts with five cities, 46 population, a fleet, garrisons, one earlier wonder, developed land on two continents and working coal, oil, nuclear and wind power. All discoveries through Digital are complete. Coal and oil already cost food.
 
 The Moon begins unsettled. Build one lunar programme stage per round, then use **Flights** to send an expedition from the capital. **Assets → Lunar programme** tracks all four nations from construction through arrival. Nations that found the first settlements in the same round share first place. The race leaves the usual victory rules intact. Mars and the Asteroid Belt open in the Solar era.
+
+## The Expanse · 2075
+
+Choose **Scenarios → The Expanse**. Select **Earth (Western)** to lead from Geneva and control the Moon, or **Mars (Eastern)** to lead from Zorya and control the Asteroid Belt. Hotseat lets two people play on one device. Choose Simultaneous to host a game on separate devices, or Solo vs AI to play either side against the computer.
+
+All four worlds are open and charted. Each player starts with 100 population, five cities on their home planet, three settlements on their second world and three ships. Choose a Solar government, then use **Flights** to move between launchers or settle vacant territory on a rival world, including Earth. Land at least two hexes from any city. If the site is blocked when the crew arrives, they try a neighbouring site before returning home.
+
+Earth and Mars cannot sign trade pacts. Take the rival capital or lead on legacy in 2150 to win. Quick gives you 11 rounds, Standard 16 and Epic 26.
 
 ## Government and diplomacy
 
@@ -55,7 +63,7 @@ You start with 3 orders each turn. You gain 1 more for every 10 population (up t
 
 Prices rise as your nation advances. Buildings, city buildings, armies and fleets cost 30% more for each era you reach. Spare gold and industry can buy up to 3 extra orders a round with **+1 order** beside End Turn. Each extra order costs more than the last, and all of them cost more in later eras.
 
-Armies and fleets cost upkeep each round: 1 gold for every 3 points of strength. From the Modern era, each point of strength also costs 1 industry, so a large standing military competes with construction.
+Armies and fleets cost upkeep each round: 1 gold for every 3 points of strength. From the Modern era, each point of strength also costs 1 industry, so a large standing military competes with construction. A nation down to its last one or two cities can reinforce only while its income still pays the new upkeep: gold income must stay at 0 or more, and from the Modern era industry income too. In the last four eras, computer nations aim their wars at capitals and at rivals down to their last few cities. A nation with twice a rival's army will keep wearing down that rival's capital even when one round of attacks cannot take it.
 
 From the Industrial era, **Industrial research** in the Research panel turns spare industry into science for your current project. Every 2 industry buys 1 science, once a round, up to your science income. It does not use an order.
 
@@ -122,7 +130,9 @@ Your nation shares orders, gold, food, research and legacy. Industry stays on it
 
 Choose **Flights → Asteroid Belt** and pick a dashed grey asteroid. Look for a landing site next to a gold-coloured metallic asteroid. Once the crew arrives, claim that neighbour and build a **Nickel-iron mine** for 22 extra local industry each round. Blue icy asteroids support ice gardens for 14 food, and purple carbonaceous asteroids support laboratories for 18 science. Spare rocky asteroids can hold rock crushers for 10 industry or additional outposts at least two hexes from another colony.
 
-Use **City buildings** for an orbital smelter, ore exchange or sample laboratory. All your outposts share one Belt industry stockpile. A reusable ship can take 80 industry to another world. **Belt hoppers** move up to four hexes along the chain of asteroids. Open space lies outside the playable map.
+Use **City buildings** for an orbital smelter, ore exchange or sample laboratory. All your outposts share one Belt industry stockpile. A reusable ship can take 80 industry to another world.
+
+**Open vacuum** fills about a third of the arc on newly generated Belt maps. A small blue star marks each vacuum hex. Belt hoppers can cross vacuum, spending one hex of their four-hex range per tile. They must end their move on an asteroid. Vacuum cannot be claimed, mined or settled. Unmarked space outside the arc remains impassable. Existing Belt maps keep their original terrain.
 
 Older Solar-era saves gain the belt automatically when loaded. Existing cities and flights keep their original locations.
 
@@ -162,7 +172,22 @@ Computer rivals open the gates of the city they plan to attack and steal technol
 
 ## Wonder races
 
-Open **Wonders** to view all eight projects and compare progress. Each national era unlocks one new wonder. You may fund one stage per round across all projects. Each stage costs one order plus gold and industry. Progress persists if you pause. The first nation to finish at the end of a round wins. Ties favour the earlier start and then rotating seat priority. Other builders get half their spending back. Capturing a capital transfers its completed wonders.
+Open **Wonders** to view all eight projects and compare progress. Each era has one wonder. Human and AI nations must complete its required discovery from that era before funding the first stage. Select the requirement on a locked wonder to find it in **Research**. Projects already underway in older saves can continue.
+
+You may fund one stage per round across all projects. Each stage costs one order plus gold and industry. Progress persists if you pause. The first nation to finish at the end of a round wins. Ties favour the earlier start and then rotating seat priority. Other builders get half their spending back. Capturing a capital transfers its completed wonders.
+
+Every player sees a completion announcement with the winning nation’s artwork. In hotseat games, each player sees it when they begin their turn. A captured wonder retains the builder’s design. For wonders already held in an older save, the first known owner supplies the design. Open **Game Guide → Wonders** to compare the Western, Eastern, Asian and Islamic illustrations.
+
+| Era | Wonder | Required discovery |
+| --- | --- | --- |
+| Early Medieval | The Great Waterwheels | Watermills |
+| High Medieval | The Bridge of Guilds | Toll roads |
+| Renaissance | The Navigators’ College | Ocean trade |
+| Industrial | The Great Divide Railway | Railways |
+| Modern | The Continental Air Terminal | Radar |
+| Digital | The Archive of Lives | Networked labs |
+| Resilience | The Delta Gates | Adaptive cities |
+| Solar | The Orbital Power Station | Orbital solar |
 
 ## Technology notes
 
@@ -185,7 +210,7 @@ The game uses HTML, CSS and JavaScript with bundled original illustrations and C
 
 * **engine.js** holds the rules, starting map generation, spaceflight and AI.
 * **governments.js** defines the ideology paths, bonuses, trade affinity and AI preferences.
-* **modern.js** creates the 1940 scenario and, from that same geography, the 2030 scenario with its Digital-era economy. **space.js** re-exports the 2030 scenario for tests.
+* **modern.js** creates the 1940, 2030 and 2075 scenarios. **space.js** re-exports the 2030 scenario for tests.
 * **worlds.js** generates the new regions and keeps movement, coordinates and map dimensions consistent as the world grows.
 * **app.js** is the interface: menus, panels, saving and network play.
 * **combat.js** animates the battle results recorded in the Royal Journal. **combat-audio.js** synthesises the era-specific sound effects with Web Audio.

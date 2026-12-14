@@ -292,7 +292,7 @@ function modernize(s,p){
 }
 function choices(p){return syllabus.slice(0,age(p)+1).reverse().flat().filter(k=>!p.tech.includes(k))}
 function unlocks(k){
- return [...sources.filter(key=>obligation[key]===k).map(key=>resources[key].name+(key==='oil'?' on charted land and at sea':' on explored land')),...interiors.filter(a=>a.tech===k).map(a=>a.label),...(k===5?["All sight ranges +1"]:[]),...(k===33?['Mass driver satellite']:[]),...(doctrines[k]?[doctrines[k]]:[]), ...[...units,...agents].filter(u=>u.tech===k).map(u=>u.name).concat(Object.keys(obligation).filter(b=>obligation[b]===k).map(b=>buildings[b][0]))];
+ return [...sources.filter(key=>obligation[key]===k).map(key=>resources[key].name+(key==='oil'?' on charted land and at sea':' on explored land')),...interiors.filter(a=>a.tech===k).map(a=>a.label),...(k===5?["All sight ranges +1"]:[]),...(k===33?['Mass driver satellite']:[]),...(doctrines[k]?[doctrines[k]]:[]), ...[...units,...agents,...wonders].filter(u=>u.tech===k).map(u=>u.name).concat(Object.keys(obligation).filter(b=>obligation[b]===k).map(b=>buildings[b][0]))];
 }
 // Rough ground shelters its defenders: woodland and jungle add a quarter to the defence of the troops
 // holding them, and highlands, mountains and broken ground on other worlds add a half.
@@ -335,7 +335,8 @@ function landRoutes(s,p,f,u=force(p,false,f.world)){
   const land=dest.type&&dest.type!==4;
   // Held mountains can be garrisoned or attacked from a bordering tile, never crossed.
   const peak=dest.type===4&&dest.owner>=0&&(d===0||has(p,31));
-  if((land||peak)&&!pact(s,p.id,dest.owner))reach.add(dest.i);
+  // A hopper spends one hex of range crossing vacuum and must stop on rock.
+  if((land||peak)&&!geo.vacuum(dest)&&!pact(s,p.id,dest.owner))reach.add(dest.i);
   if(d+1<u.range&&(!f.world&&has(p,31)||land&&!dest.tribe&&(dest.owner===-1||dest.owner===p.id)))queue.push([dest.i,d+1]);
  }
  return [...reach]
@@ -641,19 +642,21 @@ function explore(s,p){
  }
 }
 const wonders=[
- ['The Choir of Wells',14,10,3,'A chain of singing cisterns carries rainwater from hill to valley.','+6 food each round and +3 food per farm.'],
- ['The Lantern Strait',22,18,4,'Mirror towers carry news of arriving merchants far inland.','+6 gold per city and port town each round.'],
- ['The Glass Meridian',30,28,4,'A line of observatories measures the same stars from a hundred rooftops.','+50% science each round.'],
- ['The Brass Orchard',44,40,5,'Steam-driven trees power entire workshops through their roots.','+50% industry each round.'],
- ['The Hall of Small Voices',56,50,5,'A rotating assembly gives every district a turn at the national council.','One additional order every turn.'],
- ['The Memory Sea',70,60,5,'A submerged archive preserves the stories of every household.','Each citizen earns 8 legacy instead of 4.'],
- ['The Rain Loom',82,75,6,'An upland canopy catches mist and harvests the wind.','Double food production and +16 power with an active clean site.'],
- ['The Dawn Necklace',90,85,4,'An orbital chain of reflecting gardens stretches the growing day across Earth.','+200 legacy and +20 power with an active clean site.']
-].map(([name,g,i,steps,story,effect],k)=>({name,g,i,steps,story,effect,key:'wonder:'+k}));
+ ['The Great Waterwheels',21,14,10,3,'The river turns huge timber wheels that lift water into stone channels, irrigating fields high above the banks.','+6 food each round and +3 food per farm.'],
+ ['The Bridge of Guilds',39,22,18,4,'A street of shops spans the river between two toll gates. Barges unload cloth and spices at the steps below.','+6 gold per city and port town each round.'],
+ ['The Navigators’ College',4,30,28,4,'Returning crews bring their logbooks to the chart room. Each voyage adds new soundings and currents to the next edition of the sea charts.','+50% science each round.'],
+ ['The Great Divide Railway',7,44,40,5,'An iron viaduct carries freight trains across the gorge. Ore that once took a week to reach the mills now arrives before noon.','+50% industry each round.'],
+ ['The Continental Air Terminal',45,56,50,5,'From the glass tower, controllers guide flights through low cloud. A morning courier can reach the farthest province by nightfall.','One additional order every turn.'],
+ ['The Archive of Lives',12,70,60,5,'Families bring photographs, letters and recorded memories to the reading room. Archivists preserve a digital copy for future generations.','Each citizen earns 8 legacy instead of 4.'],
+ ['The Delta Gates',16,82,75,6,'Steel gates keep storm tides out of the delta’s irrigation canals. Turbines draw power from the ebb tide.','Double food production and +16 power with an active clean site.'],
+ ['The Orbital Power Station',20,90,85,4,'Vast solar arrays collect sunlight in orbit. A microwave transmitter sends the energy to a field of receiving antennas on Earth.','+200 legacy and +20 power with an active clean site.']
+].map(([name,tech,g,i,steps,story,effect],k)=>({name,tech,era:k,g,i,steps,story,effect,key:'wonder:'+k}));
 const owns=(s,p,k)=>s.wonders[k]===p.id;
 function wonderAction(s,p,k){
  const w=wonders[k];
- if(!w||s.wonders[k]!==null||age(p)<k||p.funded===s.round||p.out)return null;
+ if(!w||s.wonders[k]!==null||p.funded===s.round||p.out)return null;
+ // Only the first stage needs research. Keep projects begun in older saves playable.
+ if(!p.works[k]&&!unlocked(p,w))return null;
  return w
 }
 function finishWonders(s){
@@ -665,6 +668,7 @@ function finishWonders(s){
    .sort((a,b)=>a.works[k].start-b.works[k].start||priority(a)-priority(b))[0];
   if(!winner)continue;
   s.wonders[k]=winner.id;
+  s.wonderOrigins[k]={by:winner.id,r:s.round};
   note(s,winner.name+' completes '+w.name+'. '+w.effect);
   for(const p of builders){
    if(p!==winner){
@@ -730,10 +734,11 @@ const eraStarts=[
  {gold:220,ind:200,ring:2,towns:3,pop:21},{gold:290,ind:240,ring:3,towns:3,pop:28,overseas:true},
  {gold:360,ind:280,ring:3,towns:4,pop:36,overseas:true}
 ];
-// By the Digital era the New World is divided too. Each nation holds a port city on the New World
-// coast nearest its capital, and borders spread from those ports until every hex has an owner.
-function divideNewWorld(s){
- geo.expand(s,2);
+// By the Digital era all land on Earth is divided. Each nation holds a port city on the New World
+// coast nearest its capital, and borders spread from home and from those ports until every hex
+// has an owner, overland first and then across the sea to islands and the poles.
+function divideEarth(s){
+ geo.expand(s,3);
  const land=t=>t.region==='south'&&t.type&&!t.world&&!t.hidden;
  const ports=[];
  for(const p of s.players){
@@ -745,18 +750,22 @@ function divideNewWorld(s){
   Object.assign(site,{owner:p.id,b:'city',troops:3,name:nextCity(s,p,site)});
   delete site.tribe;delete site.guard;ports.push(site)
  }
- let front=ports;
- while(front.length){
-  const next=[];
-  for(const t of front)for(const u of around(s,t.i))if(land(u)&&u.owner===-1){u.owner=t.owner;next.push(u)}
-  front=next
- }
- // Islands out of reach of every port go to the nation with the nearest port.
- const x=t=>t.i%s.w,y=t=>Math.floor(t.i/s.w);
- for(const t of s.map)if(land(t)&&t.owner===-1&&ports.length)
-  t.owner=ports.reduce((a,b)=>Math.hypot(x(t)-x(b),y(t)-y(b))<Math.hypot(x(t)-x(a),y(t)-y(a))?b:a).owner;
+ const earth=t=>t.type&&!t.world&&!t.hidden;
+ const spread=(passable)=>{
+  let front=s.map.filter(t=>earth(t)&&t.owner>=0).map(t=>[t,t.owner]);
+  const reached=new Set(front.map(([t])=>t.i));
+  while(front.length){
+   const next=[];
+   for(const [t,owner] of front)for(const u of around(s,t.i))if(!reached.has(u.i)&&passable(u)){
+    reached.add(u.i);if(earth(u)&&u.owner===-1)u.owner=owner;next.push([u,owner])
+   }
+   front=next
+  }
+ };
+ spread(earth);
+ spread(t=>!t.world&&!t.hidden);
  // Independent tribes have long joined a nation. Their villages become market towns.
- for(const t of s.map)if(land(t)){
+ for(const t of s.map)if(earth(t)){
   if(t.tribe){delete t.tribe;delete t.guard;if(!t.b)t.b='market'}
   if(t.type===5)t.type=1
  }
@@ -770,12 +779,14 @@ function startEra(s,j){
  for(let r=1;r<plan.ring;r++)for(const p of s.players){
   for(const t of owned(s,p).filter(t=>!t.world))for(const u of around(s,t.i))if(u.owner===-1&&u.type&&u.type!==5&&!u.tribe&&!u.region&&!u.world)u.owner=p.id
  }
- if(plan.overseas)divideNewWorld(s);
+ // Towns and works stay in the heartland claimed above, even where a nation's borders reach further.
+ const heart=new Set(s.map.filter(t=>t.owner>=0).map(t=>t.i));
+ if(plan.overseas)divideEarth(s);
  for(const p of s.players){
   Object.assign(p,{tech:syllabus.slice(0,j).flat(),era:j,gold:plan.gold,ind:plan.ind});
   const capital=s.map[p.capital],cities=[capital,...owned(s,p).filter(t=>city(t)&&t!==capital)];
   for(let k=0;k<plan.towns;k++){
-   const sites=owned(s,p).filter(t=>!t.region&&canSettle(t)&&!t.b&&!city(t)&&!around(s,t.i).some(city))
+   const sites=owned(s,p).filter(t=>heart.has(t.i)&&canSettle(t)&&!t.b&&!city(t)&&!around(s,t.i).some(city))
     .sort((a,b)=>around(s,b.i).filter(u=>u.owner===p.id).length-around(s,a.i).filter(u=>u.owner===p.id).length||a.i-b.i);
    if(!sites.length)break;
    const t=sites[0];
@@ -788,7 +799,7 @@ function startEra(s,j){
   for(let n=cities.length+extra;n<plan.pop;n++)cities[n%cities.length].pop++;
   p.pop=cities.reduce((n,t)=>n+t.pop,0);
   capital.troops=3+j;
-  for(const t of owned(s,p))if(!t.b&&!t.region&&work[t.type])t.b=work[t.type];
+  for(const t of owned(s,p))if(!t.b&&heart.has(t.i)&&work[t.type])t.b=work[t.type];
   p.left=orders(p,s)+(p.ai?levels[s.level??1].extra:0);
  }
  // Earlier explorers have charted the world, nearest land and sea first. Each later era starts with
@@ -857,8 +868,10 @@ function upgrade(s){
  if(!Object.values(sizes).some(([w,h])=>s.w===w&&s.homeH===h))throw Error('Invalid map dimensions');
  if(!s.masked)geo.expand(s,Math.max(...s.players.map(age)));
  s.wonders??=Array(wonders.length).fill(null);
+ s.wonderOrigins??=Array(wonders.length).fill(null);
  for(const p of s.players){
   p.works??={};
+  p.wonderSeen??={};
   p.governments??=[];
   p.arsenal??=[];
   if(!p.drivers||typeof p.drivers.moon!=='number')p.drivers={moon:0,mars:0,belt:0};
@@ -1106,7 +1119,7 @@ function routes(s,f){
  return [...reach];
 }
 function claimCost(s,p,t){
- if(t.tribe||!known(s,p,t.i)||!(t.owner===-1||t.owner===p.id&&t.camp)||!t.type)return 0;
+ if(t.tribe||geo.emptySpace(t)||!known(s,p,t.i)||!(t.owner===-1||t.owner===p.id&&t.camp)||!t.type)return 0;
  if(t.type===4)return highland(p)&&around(s,t.i).some(n=>n.type&&!n.camp&&n.owner===p.id)?12-3*has(p,5):0;
  if(t.camp&&t.owner===p.id&&t.troops)return has(p,5)?3:4;
  if(around(s,t.i).some(n=>n.type&&!n.camp&&n.owner===p.id))return 8-3*has(p,5);
@@ -1174,11 +1187,11 @@ function driverOffer(s,p,t){
 }
 function driverTargets(s,p,world){
  if(!spaceWorlds.includes(world))return [];
- return s.map.filter(t=>t.world===world&&!t.hidden&&!geo.gap(t)&&known(s,p,t.i)&&t.owner!==p.id&&!(t.owner>=0&&pact(s,p.id,t.owner)))
+ return s.map.filter(t=>t.world===world&&!t.hidden&&!geo.emptySpace(t)&&known(s,p,t.i)&&t.owner!==p.id&&!(t.owner>=0&&pact(s,p.id,t.owner)))
 }
 function actions(s,p,t,from,energySupply,reach){
  let list=[];
- if(!t||geo.gap(t)||!known(s,p,t.i)||t.type===4&&!highland(p)&&!(t.owner>=0&&from))return list;
+ if(!t||geo.emptySpace(t)||!known(s,p,t.i)||t.type===4&&!highland(p)&&!(t.owner>=0&&from))return list;
  if(from&&body(from)!==body(t))return flightsTo(s,p,from,t);
  if(from?.fleet&&from.owner===p.id){
    if(!(reach||routes(s,from)).includes(t.i)||pact(s,p.id,t.owner))return list;
@@ -1245,7 +1258,8 @@ function actions(s,p,t,from,energySupply,reach){
    list.push(...heads,...cityOptions(p,t),...portActions(s,p,t));
    if(age(p)>=4&&!watching(s,p)&&(t.i===p.capital||agents.find(a=>a.key===t.agent?.key)?.spy))list.push({...counterIntel});
    if(t.agent)list.push({key:'dismiss',label:t.agent.key==='slaver'?'Emancipate':agents.find(a=>a.key===t.agent.key)?.spy?'Expel spies':'Remove agent',g:0,i:0,desc:'Immediately end the foreign mission'});
-   const u=force(p);list.push({...u,label:'Reinforce army +'+u.qty,desc:u.atk+' attack · '+u.def+' defence · '+u.range+' range'});
+   const u=force(p),stand=lastStand(s,p,u);
+   list.push({...u,label:'Reinforce army +'+u.qty,desc:u.atk+' attack · '+u.def+' defence · '+u.range+' range',...(stand?{blocked:stand}:{})});
    if(t.i===p.capital&&has(p,11)&&!p.deterrence&&!owned(s,p).some(u=>u.b==='silo'))list.push({key:'deterrence',label:'Nuclear deterrence',g:95,i:125,desc:'Rivals pay 20 extra gold to attack your territory.'});
   }
   else if(t.type===4){
@@ -1517,7 +1531,13 @@ function seize(s,p,t,q,battle){
  note(s,battle.kind==='sea'?p.name+' sinks a fleet of '+q.name+'.':p.name+' takes '+(t.name||'land')+' from '+q.name+'.',undefined,battle);
  if(q.capital===t.i){
   for(const u of s.map)if(u.platform===q.id)u.platform=p.id;
-  q.out=true;s.wonders=s.wonders.map(id=>id===q.id?p.id:id);owned(s,q).forEach(u=>u.owner=p.id);note(s,q.name+' surrenders to '+p.name+'.');
+  q.out=true;
+  for(const [k,id] of s.wonders.entries())if(id===q.id){
+   // Scenario grants and older saves have no completion record.
+   s.wonderOrigins[k]??={by:q.id,r:0};
+   s.wonders[k]=p.id
+  }
+  owned(s,q).forEach(u=>u.owner=p.id);note(s,q.name+' surrenders to '+p.name+'.');
   if(s.players.filter(alive).length===1)victory(s,p,'conquest');
  }
 }
@@ -1603,6 +1623,17 @@ function breakPact(s,a,b){
 }
 // The AI recruits only when the new troops' upkeep is affordable: gold income stays at +5 or more and,
 // from the Modern era, industry income stays at +10 or more. A city with enemy troops next to it recruits anyway.
+// Last stand. A nation down to one or two cities raises troops only while it can pay for them: after the
+// new troops' upkeep, gold income must stay at 0 or more and, from the Modern era, industry income too.
+// Returns the reason recruiting is blocked, or null.
+function lastStand(s,p,u){
+ let n=0;for(const t of s.map)if(t.owner===p.id&&city(t)&&++n>2)return null;
+ const inc=income(s,p),gold=upkeepCost(p,Math.floor((inc.troops+u.qty)/3))-upkeepCost(p,Math.floor(inc.troops/3));
+ const ind=age(p)>=4?upkeepCost(p,inc.troops+u.qty)-upkeepCost(p,inc.troops):0;
+ if(inc.gold-gold<0)return 'With '+n+' cit'+(n>1?'ies':'y')+' left, gold income cannot pay for more troops';
+ if(inc.ind-ind<0)return 'With '+n+' cit'+(n>1?'ies':'y')+' left, industry income cannot pay for more troops';
+ return null
+}
 function affordsUpkeep(s,p,a,inc=income(s,p)){
  return inc.gold-Math.ceil(a.qty/3)>=5&&(age(p)<4||inc.ind-a.qty>=10)
 }
@@ -2159,6 +2190,6 @@ function next(s){
   if(!s.win&&!s.selfplay&&!s.players.some(q=>!q.ai&&!q.out))victory(s,ranking(s)[0],'human elimination');
  }while(!s.win)
 }
-return {collect,stealable,unrest,capture,watching,spyRoll,cover,highGround,odds,favoured,fortune,startEra,eraStarts,grid,powerNeeds,needsPower,deterred,agentDescription,gov,governmentOptions,adopt,renewablePower,settlementPrice,cultureNames,controls,facilitiesFor,colonyName,portActions,pad,landingSite,flightCost,flightsTo,stock,improvements,culture,body,access,layout,canSettle,polar,worldNames,discovered,resources,sources,supply,industrialResearch,fundResearch,armyTargets,affordsUpkeep,construction,breakPact,inflation,inflate,interior,extraOrder,heights,interiors,cityOptions,cityDense,known,explore,wonders,wonderAction,owns,W,H,claimCost,citySites,sizes,upgrade,limit,force,unit,units,unlocked,agents,mission,eligible,landRoutes,syllabus,unlocks,obligation,dates,techEra,fee,countEra,paces,turns,mapTypes,rename,nameFree,nextCity,routes,nations,traits,colors,ages,costs,tech,land,buildings,project,age,orders,year,adjacent,around,owned,city,coast,choices,create,pact,income,growth,score,ranking,actions,affordable,play,treaty,next,aiTurn,lunar,defense,marchSize,levels,runaway,dangers,nuclear,drivers,launches,strikeTargets,driverTargets,nuclearSplash};
+return {collect,stealable,unrest,capture,watching,spyRoll,cover,highGround,odds,favoured,fortune,startEra,eraStarts,lastStand,grid,powerNeeds,needsPower,deterred,agentDescription,gov,governmentOptions,adopt,renewablePower,settlementPrice,cultureNames,controls,facilitiesFor,colonyName,portActions,pad,landingSite,flightCost,flightsTo,stock,improvements,culture,body,access,layout,canSettle,polar,worldNames,discovered,resources,sources,supply,industrialResearch,fundResearch,armyTargets,affordsUpkeep,construction,breakPact,inflation,inflate,interior,extraOrder,heights,interiors,cityOptions,cityDense,known,explore,wonders,wonderAction,owns,W,H,claimCost,citySites,sizes,upgrade,limit,force,unit,units,unlocked,agents,mission,eligible,landRoutes,syllabus,unlocks,obligation,dates,techEra,fee,countEra,paces,turns,mapTypes,rename,nameFree,nextCity,routes,nations,traits,colors,ages,costs,tech,land,buildings,project,age,orders,year,adjacent,around,owned,city,coast,choices,create,pact,income,growth,score,ranking,actions,affordable,play,treaty,next,aiTurn,lunar,defense,marchSize,levels,runaway,dangers,nuclear,drivers,launches,strikeTargets,driverTargets,nuclearSplash};
 })();
 if(typeof module!=='undefined')module.exports=Game;

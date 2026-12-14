@@ -112,7 +112,7 @@ function api(data){
 }
 const files={'/governments.js':'text/javascript','/modern.js':'text/javascript','/space.js':'text/javascript','/worlds.js':'text/javascript','/combat.js':'text/javascript','/combat-audio.js':'text/javascript','/assets/plants.png':'image/png','/assets/mariner.png':'image/png','/assets/aerial.png':'image/png','/assets/historical.png':'image/png','/assets/future.png':'image/png','/assets/models.png':'image/png','/assets/units.png':'image/png','/assets/cities-transparent.png':'image/png','/assets/estates.png':'image/png','/assets/civic.png':'image/png','/assets/interiors.png':'image/png','/assets/districts.png':'image/png','/assets/skylines.png':'image/png','/assets/mountains.png':'image/png','/assets/jungle.png':'image/png','/assets/ships-early.png':'image/png','/assets/ships-late.png':'image/png','/assets/agents-early.png':'image/png','/assets/agents-late.png':'image/png','/assets/imp-renaissance.png':'image/png','/assets/imp-industrial.png':'image/png','/assets/imp-modern.png':'image/png','/assets/imp-future.png':'image/png','/assets/forts.png':'image/png','/assets/tribes.png':'image/png','/assets/parchment.png':'image/png','/assets/renaissance.png':'image/png','/assets/victorian.png':'image/png','/assets/pieces.js':'text/javascript','/':'text/html','/index.html':'text/html','/app.js':'text/javascript','/map.js':'text/javascript','/engine.js':'text/javascript','/style.css':'text/css','/assets/atlas.png':'image/png','/assets/kingdom.png':'image/png','/assets/Cinzel.ttf':'font/ttf','/assets/OFL.txt':'text/plain','/assets/favicon.svg':'image/svg+xml'};
 files['/assets/technology.js']='text/javascript';
-for(const name of ['platform','earth','ocean','wasteland','ruined-sites','scorched-terrain','planets','planet-variants','asteroids','moon','mars','belt','vehicles','events','landscapes','crest']){
+for(const name of ['platform','farms','sawmills','mines','ports','markets','deep-mines','earth','ocean','wasteland','ruined-sites','scorched-terrain','planets','planet-variants','asteroids','moon','mars','belt','vehicles','events','landscapes','crest']){
  files['/assets/'+name+'.webp']='image/webp'
 }
 function serve(req,res){
@@ -124,8 +124,8 @@ function serve(req,res){
  res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
  if(req.method==='GET'&&req.url==='/version'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({version:4}))}
  if(req.method==='GET'&&req.url==='/assets/pieces.js'){res.writeHead(200,{'Content-Type':'text/javascript'});return res.end('/* Embedded sprites are used for file launches only. */')}
- if(req.method==='GET'&&/^\/assets\/(?:chronicle-[0-7]-[0-3]|wonder-[0-7])\.jpg$/.test(req.url)){
-  res.setHeader('Content-Type','image/jpeg');res.setHeader('Cache-Control','no-cache');
+ if(req.method==='GET'&&/^\/assets\/(?:chronicle-[0-7]-[0-3]\.jpg|wonder-[0-7]-[0-3]\.webp)$/.test(req.url)){
+  res.setHeader('Content-Type',req.url.endsWith('.webp')?'image/webp':'image/jpeg');res.setHeader('Cache-Control','no-cache');
   return fs.createReadStream(path.join(__dirname,req.url.slice(1))).on('error',()=>fail(404)).pipe(res)
  }
  if(req.method==='GET'&&Object.hasOwn(files,req.url)){

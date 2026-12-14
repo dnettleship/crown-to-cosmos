@@ -147,15 +147,16 @@ for(let map=0;map<4;map++)for(let h=1;h<=3;h++){
  G.aiTurn(s,ai);assert(G.pact(s,human.id,ai.id));
 }
 {
- // A computer nation stops funding a wonder that a rival will finish first.
- for(const rival of [false,true]){
+ // The AI needs the discovery and stops funding a wonder that a rival will finish first.
+ for(const [known,rival] of [[false,false],[true,false],[true,true]]){
   const s=G.create(roster(1),414,0),[human,ai]=s.players;
   s.round=10;s.active=ai.id;
   let n=0;for(const t of G.owned(s,ai))if(!G.city(t)&&t.type&&t.type!==4)t.b=n++%2?'mine':'market';
   ai.gold=ai.ind=500;ai.left=8;
+  if(known)ai.tech.push(G.wonders[0].tech);
   if(rival)human.works[0]={start:5,done:G.wonders[0].steps-1};
   G.aiTurn(s,ai);
-  assert.equal(!!ai.works[0],!rival,rival?'funded a wonder it cannot win':'did not fund an open wonder');
+  assert.equal(!!ai.works[0],known&&!rival);
  }
 }
 {
@@ -629,8 +630,28 @@ console.log('All campaign, city, fleet, merge, mountain, order scaling and simul
  assert.equal(G.income(migrated,migrated.players[0]).power,12);
 }
 {
+ // Only a completed discovery in the wonder's own era permits the first stage.
+ for(const [k,w] of G.wonders.entries()){
+  assert.equal(G.techEra(w.tech),k);
+  assert(G.unlocks(w.tech).includes(w.name));
+  const s=G.create(roster(2).slice(0,2),5),p=s.players[0];
+  p.gold=p.ind=200;p.era=k;p.tech=G.syllabus.slice(0,k+1).flat().filter(t=>t!==w.tech);
+  p.research=w.tech;
+  assert.equal(G.age(p),k);
+  assert(!G.play(s,p,w.key,p.capital));
+  assert.deepEqual([p.gold,p.ind,p.left,p.works],[200,200,3,{}]);
+  p.tech.push(w.tech);p.research=null;
+  assert(G.play(s,p,w.key,p.capital));
+  p.tech.pop(); // Simulate a save made before the prerequisite existed.
+  s.round++;
+  const loaded=G.upgrade(JSON.parse(JSON.stringify(s)));
+  assert(G.play(loaded,loaded.players[0],w.key,p.capital));
+  assert.equal(loaded.players[0].works[k].done,2)
+ }
+}
+{
  const s=G.create(roster(2).slice(0,2),5);
- for(const p of s.players){p.gold=100;p.ind=100}
+ for(const p of s.players){p.gold=100;p.ind=100;p.tech.push(G.wonders[0].tech)}
  for(let i=0;i<6;i++){
   const p=s.players[s.active];
   assert(!G.play(s,p,'wonder:1',p.capital));
@@ -653,10 +674,22 @@ console.log('All campaign, city, fleet, merge, mountain, order scaling and simul
   const p=s.players[i],q=s.players[1-i];
   assert(!s.seed&&!q.chart);assert.equal(q.capital,-1);
   for(const t of s.map)if(!p.chart[t.i])assert(t.hidden&&!t.resource&&!t.name&&t.owner===-1);
-  api({cmd:'plan',id,secret:seats[i],round:1,study:21,actions:[['wonder:0',p.capital,null,i,null]],treaties:[]})
  }
- const game=api({cmd:'join',id,secret:seats[0]}).game;
- assert.equal(game.round,2);assert(game.players.every(p=>p.works[0].done===1))
+ // The server rejects premature orders, even on the round research finishes.
+ const study=G.wonders[0].tech;
+ let game=view[0];
+ for(let round=1;round<=G.fee(study)+1;round++){
+  const ready=game.players.map(p=>p.tech.includes(study));
+  for(const [i,secret] of seats.entries()){
+   const actions=game.players[i].works[0]?[]:[['wonder:0',view[i].players[i].capital,null,i,null]];
+   api({cmd:'plan',id,secret,round,study,actions,treaties:[]})
+  }
+  game=api({cmd:'join',id,secret:seats[0]}).game;
+  assert.equal(game.round,round+1);
+  for(const p of game.players)assert.equal(!!p.works[0],ready[p.id]);
+  if(ready.every(Boolean))break
+ }
+ assert(game.players.every(p=>p.works[0]?.done===1))
 }
 console.log('Passed regional resources, plant upgrades, shortages, chart privacy, satellites and wonder races.');
 {

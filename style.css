@@ -297,6 +297,17 @@ dialog.era header{margin-bottom:12px}
 .uniform-gallery small{display:block;max-width:100%;padding:0 6px;font-size:11px;line-height:1.25;color:var(--gold);text-align:center}
 @media(max-width:700px){.uniform-gallery{grid-template-columns:repeat(2,1fr)}}
 .wonder-plate{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border:1px solid var(--line);background:#0c1622}
+#wonder-gallery{margin-bottom:16px}
+#wonder-gallery .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(84px,100%),1fr))}
+#wonder-gallery button{font-size:13px;padding:8px 4px}
+dialog:has(.unveiling){width:min(95vw,920px,max(600px,104dvh))}
+dialog:has(.unveiling) .panel{padding:clamp(16px,2.5vw,26px)}
+dialog:has(.unveiling) header{margin-bottom:14px}
+.unveiling{display:grid;gap:10px}
+.unveiling .wonder-plate{border-color:var(--edge);margin-bottom:4px}
+.unveiling h3{overflow-wrap:anywhere}
+.unveiling .foot{margin-top:2px;padding-top:12px;border-top:1px solid var(--line)}
+.unveiling .primary{flex-shrink:0}
 .era-copy .wonder-plate{max-height:168px;margin-top:4px}
 .wonders{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
 .wonders .entry{display:flex;flex-direction:column;gap:9px}

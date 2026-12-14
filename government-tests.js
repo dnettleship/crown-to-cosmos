@@ -273,9 +273,9 @@ function advance(s,p,era){
    // From the Digital era each nation also holds a New World port.
    assert.equal(cities.some(t=>t.region==='south'&&G.coast(s,t)),!!plan.overseas)
   }
-  // Every New World hex has an owner from the Digital era.
-  const nw=s.map.filter(t=>t.region==='south'&&t.type);
-  if(plan.overseas)assert(nw.length&&nw.every(t=>t.owner>=0&&!t.tribe))
+  // Every hex of land on Earth has an owner from the Digital era, the New World and poles included.
+  const earth=s.map.filter(t=>t.type&&!t.world&&!t.hidden);
+  if(plan.overseas)assert(earth.some(t=>t.region==='south')&&earth.some(G.polar)&&earth.every(t=>t.owner>=0&&!t.tribe))
   assert.deepEqual(JSON.stringify(G.startEra(G.create(custom,500+era,mapType,15,1),era)),JSON.stringify(s))
  }
  // Later starts chart more of Earth: every sea and coast by Modern, all of it from Digital.
