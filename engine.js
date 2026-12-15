@@ -652,11 +652,25 @@ const wonders=[
  ['The Orbital Power Station',20,90,85,4,'Vast solar arrays collect sunlight in orbit. A microwave transmitter sends the energy to a field of receiving antennas on Earth.','+200 legacy and +20 power with an active clean site.']
 ].map(([name,tech,g,i,steps,story,effect],k)=>({name,tech,era:k,g,i,steps,story,effect,key:'wonder:'+k}));
 const owns=(s,p,k)=>s.wonders[k]===p.id;
+// Each city hosts at most one wonder: the capital first, then the most populous free city.
+function wonderSites(s,p){
+ return owned(s,p).filter(t=>city(t)&&t.wonder===undefined)
+  .sort((a,b)=>(b.i===p.capital)-(a.i===p.capital)||(b.pop||0)-(a.pop||0)||a.i-b.i)
+}
+// Scenario grants and older saves place each held wonder in a free city of its holder.
+function placeWonders(s){
+ for(const [k,id] of s.wonders.entries()){
+  if(id===null||id===undefined||s.map.some(t=>t.wonder===k))continue;
+  const host=wonderSites(s,s.players[id])[0];
+  if(host)host.wonder=k
+ }
+}
 function wonderAction(s,p,k){
  const w=wonders[k];
  if(!w||s.wonders[k]!==null||p.funded===s.round||p.out)return null;
  // Only the first stage needs research. Keep projects begun in older saves playable.
- if(!p.works[k]&&!unlocked(p,w))return null;
+ // A new project also needs a free city for it and for every wonder already under way.
+ if(!p.works[k]&&(!unlocked(p,w)||wonderSites(s,p).length<=Object.keys(p.works).length))return null;
  return w
 }
 function finishWonders(s){
@@ -664,12 +678,17 @@ function finishWonders(s){
   if(s.wonders[k]!==null)continue;
   const priority=p=>(p.id-(s.round-1)%s.players.length+s.players.length)%s.players.length;
   const builders=s.players.filter(p=>alive(p)&&p.works[k]);
-  const winner=builders.filter(p=>p.works[k].done>=w.steps)
+  // A finished wonder waits until its builder holds a city without one.
+  const winner=builders.filter(p=>p.works[k].done>=w.steps&&wonderSites(s,p).length)
    .sort((a,b)=>a.works[k].start-b.works[k].start||priority(a)-priority(b))[0];
   if(!winner)continue;
+  // A wonder rebuilt after its holder collapsed replaces the old site.
+  for(const t of s.map)if(t.wonder===k)delete t.wonder;
+  const host=wonderSites(s,winner)[0];
+  host.wonder=k;
   s.wonders[k]=winner.id;
-  s.wonderOrigins[k]={by:winner.id,r:s.round};
-  note(s,winner.name+' completes '+w.name+'. '+w.effect);
+  s.wonderOrigins[k]={by:winner.id,r:s.round,at:host.i,city:host.name};
+  note(s,winner.name+' completes '+w.name+' in '+host.name+'. '+w.effect);
   for(const p of builders){
    if(p!==winner){
     const g=Math.floor(p.works[k].done*w.g/2),i=Math.floor(p.works[k].done*w.i/2);
@@ -701,7 +720,7 @@ function create(players,seed=Math.floor(Math.random()*1e8),mapType=0,pace=15,lev
  }
  players.forEach((a,id)=>{
    const [x,y]=starts[id],capital=y*W+x;
-   const p={...a,id,capital,gold:32,ind:20,pop:3,food:0,science:0,tech:[],era:0,research:null,progress:{},stage:0,left:3};
+   const p={...a,id,capital,gold:32,ind:20,pop:3,food:0,science:0,scholarship:0,studied:0,tech:[],era:0,research:null,progress:{},stage:0,left:3};
    s.players.push(p);
    const t=s.map[capital];Object.assign(t,{type:1,owner:id,b:'city',troops:3,name:p.cap,pop:p.pop});
    around(s,capital).forEach((u,k)=>Object.assign(u,{owner:id,type:[1,2,1,3,2,1][k]}));
@@ -869,9 +888,12 @@ function upgrade(s){
  if(!s.masked)geo.expand(s,Math.max(...s.players.map(age)));
  s.wonders??=Array(wonders.length).fill(null);
  s.wonderOrigins??=Array(wonders.length).fill(null);
+ if(!s.masked)placeWonders(s);
  for(const p of s.players){
   p.works??={};
   p.wonderSeen??={};
+  // Saves from before scholarship have no surplus science on record.
+  p.scholarship??=0;p.studied??=0;
   p.governments??=[];
   p.arsenal??=[];
   if(!p.drivers||typeof p.drivers.moon!=='number')p.drivers={moon:0,mars:0,belt:0};
@@ -1022,7 +1044,7 @@ function score(s,p){
  if(p.out)return 0;
  if(s.masked&&p.id!==s.active)return p.legacy;
  const tiles=owned(s,p).filter(t=>!t.camp&&!t.fleet);
- return s.map.filter(t=>t.platform===p.id).length*4+tiles.length*2+tiles.reduce((n,t)=>n+(t.b?1:0)+(t.inside?.length||0),0)*4+p.pop*(owns(s,p,5)?8:4)+200*owns(s,p,7)+p.tech.length*10+p.stage*45+income(s,p).cities*12;
+ return s.map.filter(t=>t.platform===p.id).length*4+tiles.length*2+tiles.reduce((n,t)=>n+(t.b?1:0)+(t.inside?.length||0),0)*4+p.pop*(owns(s,p,5)?8:4)+200*owns(s,p,7)+(p.tech.length+(p.scholarship||0))*10+p.stage*45+income(s,p).cities*12;
 }
 function ranking(s){return [...s.players].sort((a,b)=>score(s,b)-score(s,a)||b.science-a.science||b.gold-a.gold)}
 function victory(s,p,why){s.win={id:p.id,why};note(s,p.name+' wins by '+why+'.')}
@@ -1048,6 +1070,18 @@ function sweep(s,p){
 }
 // Each city of p where spies incite unrest costs p one order.
 const unrest=(s,p)=>s.map.filter(t=>t.owner===p.id&&t.agent?.key==='unrest'&&mission(s,p,t)).length;
+// A nation with every discovery of its era open to it researched keeps its science. It banks up to one
+// next-era discovery, ready for the era date. The rest becomes scholarship: each discovery's worth of
+// surplus at the current era's price earns 10 legacy, the same as a discovery. In Solar all of it does.
+function scholarship(s,p,points){
+ const j=age(p),bank=j<7?fee(syllabus[j+1][0],s.pace):0;
+ p.science=Math.min(points,bank);
+ p.studied=(p.studied||0)+points-p.science;
+ const unit=fee(syllabus[j][0],s.pace),works=Math.floor(p.studied/unit);
+ if(!works)return;
+ p.studied-=works*unit;p.scholarship=(p.scholarship||0)+works;
+ note(s,p.name+'’s scholars publish '+(works===1?'a treatise':works+' treatises')+' from surplus science. +'+10*works+' legacy.',p.id)
+}
 function collect(s,p){
  const before=age(p);
  p.era=Math.min(7,Math.floor((s.round-1)/s.pace));p.early=(s.round-1)%s.pace>=Math.ceil(s.pace*2/3);
@@ -1072,7 +1106,7 @@ function collect(s,p){
    p.tech.push(k);p.research=null;
    note(s,p.name+' discovers '+tech[k][0]+'. '+(unlocks(k).length?'Unlocked '+unlocks(k).join(', ')+'.':tech[k][1]),p.id)
   }else p.progress[k]=points;
- }else if(!choices(p).length&&age(p)<7)p.science=Math.min(p.science+inc.science,Math.floor(fee(syllabus[age(p)+1][0],s.pace)/2));
+ }else if(!choices(p).length)scholarship(s,p,p.science+inc.science);
  if(age(p)>before)modernize(s,p);
  if(owned(s,p).some(t=>t.b==='silo'))p.deterrence=true;
  p.left=Math.max(Math.min(1,orders(p,s)),orders(p,s)+(brain(s,p).extra||0)-unrest(s,p));explore(s,p);
@@ -2190,6 +2224,6 @@ function next(s){
   if(!s.win&&!s.selfplay&&!s.players.some(q=>!q.ai&&!q.out))victory(s,ranking(s)[0],'human elimination');
  }while(!s.win)
 }
-return {collect,stealable,unrest,capture,watching,spyRoll,cover,highGround,odds,favoured,fortune,startEra,eraStarts,lastStand,grid,powerNeeds,needsPower,deterred,agentDescription,gov,governmentOptions,adopt,renewablePower,settlementPrice,cultureNames,controls,facilitiesFor,colonyName,portActions,pad,landingSite,flightCost,flightsTo,stock,improvements,culture,body,access,layout,canSettle,polar,worldNames,discovered,resources,sources,supply,industrialResearch,fundResearch,armyTargets,affordsUpkeep,construction,breakPact,inflation,inflate,interior,extraOrder,heights,interiors,cityOptions,cityDense,known,explore,wonders,wonderAction,owns,W,H,claimCost,citySites,sizes,upgrade,limit,force,unit,units,unlocked,agents,mission,eligible,landRoutes,syllabus,unlocks,obligation,dates,techEra,fee,countEra,paces,turns,mapTypes,rename,nameFree,nextCity,routes,nations,traits,colors,ages,costs,tech,land,buildings,project,age,orders,year,adjacent,around,owned,city,coast,choices,create,pact,income,growth,score,ranking,actions,affordable,play,treaty,next,aiTurn,lunar,defense,marchSize,levels,runaway,dangers,nuclear,drivers,launches,strikeTargets,driverTargets,nuclearSplash};
+return {collect,stealable,unrest,capture,watching,spyRoll,cover,highGround,odds,favoured,fortune,startEra,eraStarts,lastStand,grid,powerNeeds,needsPower,deterred,agentDescription,gov,governmentOptions,adopt,renewablePower,settlementPrice,cultureNames,controls,facilitiesFor,colonyName,portActions,pad,landingSite,flightCost,flightsTo,stock,improvements,culture,body,access,layout,canSettle,polar,worldNames,discovered,resources,sources,supply,industrialResearch,fundResearch,scholarship,armyTargets,affordsUpkeep,construction,breakPact,inflation,inflate,interior,extraOrder,heights,interiors,cityOptions,cityDense,known,explore,wonders,wonderAction,wonderSites,placeWonders,owns,W,H,claimCost,citySites,sizes,upgrade,limit,force,unit,units,unlocked,agents,mission,eligible,landRoutes,syllabus,unlocks,obligation,dates,techEra,fee,countEra,paces,turns,mapTypes,rename,nameFree,nextCity,routes,nations,traits,colors,ages,costs,tech,land,buildings,project,age,orders,year,adjacent,around,owned,city,coast,choices,create,pact,income,growth,score,ranking,actions,affordable,play,treaty,next,aiTurn,lunar,defense,marchSize,levels,runaway,dangers,nuclear,drivers,launches,strikeTargets,driverTargets,nuclearSplash};
 })();
 if(typeof module!=='undefined')module.exports=Game;

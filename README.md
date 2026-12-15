@@ -57,7 +57,7 @@ Open **Nations** to see government histories and propose trade. A pact lasts fiv
 
 ## First decisions
 
-Select a coloured grassland beside your capital and build a farm. A mine in the highlands supplies industry. Market towns generate gold. Open Research and choose your first discovery. Every era offers at least six discoveries: eight in the Modern era and seven in the Digital and Resilience eras. Two discoveries move you into the next era on its start date. Three let you advance up to a third of an era early.
+Select a coloured grassland beside your capital and build a farm. A mine in the highlands supplies industry. Market towns generate gold. Open Research and choose your first discovery. Every era offers at least six discoveries: eight in the Modern era and seven in the Digital and Resilience eras. Two discoveries move you into the next era on its start date. Three let you advance up to a third of an era early. A nation that finishes every discovery open to it before the era date keeps its science. It banks up to the price of one next-era discovery, ready for the new era. The rest becomes **scholarship**. Each discovery's worth of surplus, at the current era's price, publishes a treatise worth 10 legacy, the same as a discovery. In the Solar era, with nothing left to research, all science becomes treatises.
 
 You start with 3 orders each turn. You gain 1 more for every 10 population (up to 2) and 1 more for every two eras you reach (up to 3). Some discoveries and a wonder add more.
 
@@ -174,9 +174,9 @@ Computer rivals open the gates of the city they plan to attack and steal technol
 
 Open **Wonders** to view all eight projects and compare progress. Each era has one wonder. Human and AI nations must complete its required discovery from that era before funding the first stage. Select the requirement on a locked wonder to find it in **Research**. Projects already underway in older saves can continue.
 
-You may fund one stage per round across all projects. Each stage costs one order plus gold and industry. Progress persists if you pause. The first nation to finish at the end of a round wins. Ties favour the earlier start and then rotating seat priority. Other builders get half their spending back. Capturing a capital transfers its completed wonders.
+You may fund one stage per round across all projects. Each stage costs one order plus gold and industry. Progress persists if you pause. Each city can hold only one wonder, so starting a wonder needs a city without one, counting the wonders you already have under way. A finished wonder stands in the capital if it is free, otherwise in the most populous city without a wonder. If no free city is left, the finished wonder waits until one is. Starting wonders in scenarios and older saves are placed the same way. The first nation to finish at the end of a round wins. Ties favour the earlier start and then rotating seat priority. Other builders get half their spending back. Capturing a capital transfers its completed wonders.
 
-Every player sees a completion announcement with the winning nation’s artwork. In hotseat games, each player sees it when they begin their turn. A captured wonder retains the builder’s design. For wonders already held in an older save, the first known owner supplies the design. Open **Game Guide → Wonders** to compare the Western, Eastern, Asian and Islamic illustrations.
+Every player sees a completion announcement with the winning nation’s artwork and the city where the wonder stands. In hotseat games, each player sees it when they begin their turn. A captured wonder retains the builder’s design. For wonders already held in an older save, the first known owner supplies the design. Open **Game Guide → Wonders** to compare the Western, Eastern, Asian and Islamic illustrations.
 
 | Era | Wonder | Required discovery |
 | --- | --- | --- |

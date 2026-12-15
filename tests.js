@@ -666,6 +666,28 @@ console.log('All campaign, city, fleet, merge, mountain, order scaling and simul
  assert.equal(other.gold,100-42+21+3*G.income(s,other).gold);
  assert.equal(other.ind,100-30+15+3*G.income(s,other).ind);
  assert(!G.wonderAction(s,other,0));assert(!other.works[0])
+ // The wonder stands in the winner's capital, which the announcement names.
+ const cap=s.map[winner.capital];
+ assert.equal(cap.wonder,0);
+ assert.deepEqual(s.wonderOrigins[0],{by:0,r:s.round-1,at:cap.i,city:cap.name});
+ assert(s.news.some(n=>n.msg.startsWith(winner.name+' completes '+G.wonders[0].name+' in '+cap.name+'.')));
+ // One wonder per city: a nation whose only city holds one cannot start another.
+ winner.tech=G.syllabus.slice(0,2).flat();winner.era=1;winner.funded=0;
+ assert.equal(G.age(winner),1);
+ assert.equal(G.wonderSites(s,winner).length,0);
+ assert(!G.wonderAction(s,winner,1));
+ // A second city opens one more project, and its finished wonder goes there.
+ const town=G.owned(s,winner).find(t=>!G.city(t)&&t.type);
+ Object.assign(town,{b:'city',name:'Second Town',pop:1});
+ assert(G.wonderAction(s,winner,1));
+ winner.works[1]={start:1,done:G.wonders[1].steps};
+ assert(!G.wonderAction(s,winner,2));
+ s.active=0;G.next(s);while(s.active!==0)G.next(s);
+ assert.equal(s.wonders[1],0);assert.equal(town.wonder,1);assert.equal(s.wonderOrigins[1].city,'Second Town');
+ // A finished wonder waits while every city of its builder already holds one.
+ winner.works[2]={start:1,done:G.wonders[2].steps};
+ s.active=0;G.next(s);while(s.active!==0)G.next(s);
+ assert.equal(s.wonders[2],null);assert(winner.works[2])
 }
 {
  const {id,seats}=api({cmd:'create',players:roster(2).slice(0,2)});

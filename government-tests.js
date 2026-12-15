@@ -85,6 +85,7 @@ function advance(s,p,era){
    assert.equal(cities.reduce((v,t)=>v+t.pop,0),p.pop);
    assert.equal(tiles.filter(t=>t.fleet).length,1);
    assert.equal(s.wonders.filter(owner=>owner===p.id).length,1);
+   assert.equal(s.map[p.capital].wonder,s.wonders.indexOf(p.id),'the starting wonder stands in the capital');
    assert(inc.power>=3&&inc.ind>0&&inc.gold>0&&inc.science>0&&inc.food>0);
    assert.equal(p.left,G.orders(p,s)+(p.ai?G.levels[level].extra:0));
   }
@@ -142,6 +143,7 @@ function advance(s,p,era){
    assert.equal(cities.reduce((v,t)=>v+t.pop,0),p.pop);assert.equal(p.pop,46);
    assert.equal(tiles.filter(t=>t.fleet).length,1);
    assert.equal(s.wonders.filter(owner=>owner===p.id).length,1);
+   assert.equal(s.map[p.capital].wonder,s.wonders.indexOf(p.id),'the starting wonder stands in the capital');
    for(const key of ['coal','oil','nuclear','grid']){
     assert(tiles.some(t=>t.b===key));
     assert(inc.supplyByType[key].running>=1)
@@ -382,4 +384,26 @@ function advance(s,p,era){
  assert.equal(gain(44,()=>G.inflate(p,{key:'library',g:100,i:100}).g),-10,'Mass production covers city buildings');
  assert.equal(gain(44,()=>G.inflate(p,{key:'reclaim',g:100,i:100}).g),0,'Mass production leaves reclamation alone');
 }
-console.log('Passed all 54 government paths, inherited bonuses, trade, saves, 1940 and 2030 starts, custom era starts, simultaneous choices and spy operations.');
+{
+ // A nation that has finished its era banks one next-era discovery and turns the rest into treatises.
+ const s=G.create(roster,61),p=s.players[0];
+ advance(s,p,2);p.tech=G.syllabus.slice(0,3).flat();p.research=null;
+ assert.equal(G.age(p),2);assert.deepEqual(G.choices(p),[]);
+ const bank=G.fee(G.syllabus[3][0],s.pace),unit=G.fee(G.syllabus[2][0],s.pace),before=G.score(s,p);
+ G.scholarship(s,p,bank+2*unit+5);
+ assert.equal(p.science,bank);assert.equal(p.scholarship,2);assert.equal(p.studied,5);
+ assert.equal(G.score(s,p),before+20);
+ G.scholarship(s,p,bank+unit-5);
+ assert.equal(p.scholarship,3);assert.equal(p.studied,0);
+ // Income runs through the same path, so no science is lost between eras.
+ p.science=bank;p.studied=0;const sci=G.income(s,p).science;G.collect(s,p);
+ assert.equal(p.science,bank);assert.equal(p.studied+unit*(p.scholarship-3),sci);
+ // In Solar every point of surplus counts.
+ advance(s,p,7);p.tech=G.syllabus.flat();p.research=null;p.science=0;p.studied=0;p.scholarship=0;
+ G.scholarship(s,p,G.fee(G.syllabus[7][0],s.pace)*3+1);
+ assert.equal(p.science,0);assert.equal(p.scholarship,3);assert.equal(p.studied,1);
+ // Older saves start with no scholarship.
+ delete p.scholarship;delete p.studied;G.upgrade(s);
+ assert.equal(p.scholarship,0);assert.equal(p.studied,0);
+}
+console.log('Passed all 54 government paths, inherited bonuses, trade, saves, 1940 and 2030 starts, custom era starts, simultaneous choices, spy operations and scholarship.');

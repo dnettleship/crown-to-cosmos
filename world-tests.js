@@ -267,6 +267,7 @@ for(const world of ['mars','belt']){
    assert(G.pad(cap)&&cap.ships);assert.equal(G.age(p),7);
    assert(s.map.every(t=>G.known(s,p,t.i)));
    assert.equal(G.owned(s,p).filter(G.city).length,8);
+   assert.equal(cap.wonder,s.wonders.indexOf(p.id),'the starting wonder stands in the capital');
    for(const world of Object.keys(G.worldNames)){
     assert(G.access(p,world));
     if(world!==G.body(cap))assert(s.map.some(t=>G.body(t)===world&&G.flightsTo(s,p,cap,t).length))

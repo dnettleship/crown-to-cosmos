@@ -29,6 +29,7 @@ const ModernScenario=(()=>{
    s.players=order.map((slot,id)=>Object.assign(s.players[slot],{slot,id,ai:id!==0}));
    for(const t of s.map)if(t.owner>=0)t.owner=order.indexOf(t.owner);
    s.wonders=s.wonders.map(id=>id===null||id===undefined?id:order.indexOf(id));
+   G.placeWonders(s);
    for(const p of s.players){
     p.left=G.orders(p,s)+(p.ai?G.levels[level].extra:0);
     // One AI of each tradition guarantees a potential partner for any choice.
@@ -189,6 +190,7 @@ const SpaceScenario=(()=>{
     if(t.platform!==undefined)t.platform=order.indexOf(t.platform)
    }
    s.wonders=s.wonders.map(id=>id===null?null:order.indexOf(id));
+   G.placeWonders(s);
    const family=G.gov.family(s.players[0]);
    const green=take(s.players.filter(p=>G.gov.family(p)!==family));
    for(const p of s.players){
@@ -330,6 +332,7 @@ const ExpanseScenario=(()=>{
    earth.stock.moon=200;mars.stock.mars=320;mars.stock.belt=200;
    // The Archive of Lives offsets Earth's larger land area in the legacy standings.
    s.wonders[0]=earth.id;s.wonders[5]=mars.id;
+   G.placeWonders(s);
    for(const p of s.players){
     p.pop=G.owned(s,p).reduce((sum,t)=>sum+(t.pop||0),0);
     if(p.ai)G.adopt(s,p,G.gov.preference(s,p,G.governmentOptions(p),G.income(s,p)));
